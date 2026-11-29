@@ -1,12 +1,12 @@
 {
-  "name": "小小遊樂園 - 寶寶快樂遊戲合輯",
+  "name": "小小遊樂園 - 3D 黏土寶寶遊戲合輯",
   "short_name": "小小遊樂園",
-  "description": "專為 2 歲寶寶設計的 5 合 1 快樂互動小遊戲，支援 iPad 全螢幕與離線遊玩。",
+  "description": "專為 2 歲寶寶設計的 PixiJS WebGL 軟萌 3D 黏土風 5 合 1 快樂小遊戲，支援 iPad 全螢幕與離線遊玩。",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#FFF8E7",
-  "theme_color": "#8ED6FF",
+  "background_color": "#FFF6E5",
+  "theme_color": "#94D8F8",
   "lang": "zh-TW",
   "icons": [
     {
@@ -20,11 +20,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
-    },
-    {
-      "src": "./icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
     }
   ]
 }
