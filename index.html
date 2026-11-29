@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="小小遊樂園" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#8ED6FF" />
+  <title>小小遊樂園</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!-- Main App Stage -->
+  <div id="app" class="app-root">
+    <!-- Top Floating Controls -->
+    <header class="top-bar" aria-label="遊戲控制列">
+      <button id="btn-home" class="fab-btn fab-home hidden" type="button" aria-label="回到首頁">
+        <svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true">
+          <path d="M10 30 L32 10 L54 30" fill="none" stroke="#FF7043" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M17 28 V52 C17 54 19 56 21 56 H43 C45 56 47 54 47 52 V28 Z" fill="#FFF3E0" stroke="#FF7043" stroke-width="5" stroke-linejoin="round"/>
+          <rect x="27" y="38" width="10" height="18" rx="4" fill="#FFAB91"/>
+          <circle cx="32" cy="24" r="4" fill="#FFD54F"/>
+        </svg>
+      </button>
+
+      <div id="timer-badge" class="timer-badge hidden" aria-live="polite">
+        <span class="timer-dot"></span>
+        <span id="timer-text">10:00</span>
+      </div>
+
+      <!-- Parent Gate Button (Hold 2.5 seconds to open) -->
+      <button id="btn-parent" class="fab-btn fab-parent" type="button" aria-label="家長設定（長按開啟）">
+        <svg class="hold-ring" viewBox="0 0 64 64" aria-hidden="true">
+          <circle class="hold-ring-bg" cx="32" cy="32" r="28" />
+          <circle id="parent-ring-progress" class="hold-ring-fg" cx="32" cy="32" r="28" />
+        </svg>
+        <svg class="gear-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path fill="currentColor" d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Hold hint toast for parents -->
+    <div id="parent-hint" class="parent-hint" role="status" aria-live="polite">
+      長按 2.5 秒開啟家長設定
+    </div>
+
+    <!-- HOME HUB VIEW -->
+    <main id="hub-view" class="view hub-view active">
+      <!-- Sunny Sky Background -->
+      <div class="hub-bg" aria-hidden="true">
+        <div id="hub-sun" class="hub-sun" role="button" aria-label="微笑太陽"></div>
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+        <div class="cloud cloud-3"></div>
+        <div class="hill hill-back"></div>
+        <div class="hill hill-front"></div>
+      </div>
+
+      <div class="hub-content">
+        <div class="hub-header">
+          <h1 class="hub-title">小小遊樂園</h1>
+        </div>
+
+        <div class="game-grid" id="game-grid">
+          <button class="game-card card-bubbles" data-game="bubbles" type="button" aria-label="戳泡泡">
+            <div class="card-art" id="art-bubbles"></div>
+            <span class="card-label">戳泡泡</span>
+          </button>
+
+          <button class="game-card card-peekaboo" data-game="peekaboo" type="button" aria-label="動物躲貓貓">
+            <div class="card-art" id="art-peekaboo"></div>
+            <span class="card-label">躲貓貓</span>
+          </button>
+
+          <button class="game-card card-fireworks" data-game="fireworks" type="button" aria-label="魔法煙火畫板">
+            <div class="card-art" id="art-fireworks"></div>
+            <span class="card-label">魔法畫</span>
+          </button>
+
+          <button class="game-card card-xylophone" data-game="xylophone" type="button" aria-label="彩虹木琴">
+            <div class="card-art" id="art-xylophone"></div>
+            <span class="card-label">彩虹琴</span>
+          </button>
+
+          <button class="game-card card-feedbear" data-game="feedbear" type="button" aria-label="餵小熊吃點心">
+            <div class="card-art" id="art-feedbear"></div>
+            <span class="card-label">餵小熊</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ACTIVE GAME VIEW -->
+    <section id="game-view" class="view game-view" aria-live="polite">
+      <div id="game-stage" class="game-stage"></div>
+    </section>
+
+    <!-- Global Touch Sparkle / Celebration Overlay Canvas -->
+    <canvas id="fx-canvas" class="fx-canvas"></canvas>
+
+    <!-- Warm Eye-Care Tint Overlay -->
+    <div id="eyecare-overlay" class="eyecare-overlay" aria-hidden="true"></div>
+
+    <!-- Bedtime Gentle Wind-Down Overlay ("晚安月亮模式") -->
+    <div id="bedtime-overlay" class="bedtime-overlay hidden" role="dialog" aria-modal="true" aria-label="晚安休息時間">
+      <div class="night-stars" id="night-stars"></div>
+      <div class="bedtime-content">
+        <div id="bedtime-moon" class="bedtime-moon"></div>
+        <div id="bedtime-animals" class="bedtime-animals"></div>
+        <h2 class="bedtime-title">天黑囉，小動物去睡覺了</h2>
+        <p class="bedtime-sub">明天再一起玩喔，晚安 🌙</p>
+      </div>
+      <!-- Parent Long-Press Unlock in Bedtime Mode -->
+      <button id="btn-bedtime-unlock" class="bedtime-unlock-btn" type="button">
+        <svg class="hold-ring" viewBox="0 0 64 64" aria-hidden="true">
+          <circle class="hold-ring-bg" cx="32" cy="32" r="28" />
+          <circle id="bedtime-ring-progress" class="hold-ring-fg" cx="32" cy="32" r="28" />
+        </svg>
+        <span>長按解鎖</span>
+      </button>
+    </div>
+
+    <!-- Parent Settings Modal -->
+    <div id="parent-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="parent-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="parent-modal-title">👨‍👩‍👧 家長設定</h2>
+          <button id="btn-close-parent" class="modal-close" type="button" aria-label="關閉">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">🔊 遊戲音效</div>
+              <div class="setting-desc">泡泡聲、木琴音階與互動音效</div>
+            </div>
+            <label class="switch">
+              <input id="toggle-sfx" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">🗣️ 中文語音啟蒙</div>
+              <div class="setting-desc">唸出顏色、動物叫聲與水果名稱</div>
+            </div>
+            <label class="switch">
+              <input id="toggle-voice" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">💛 護眼柔和色調</div>
+              <div class="setting-desc">降低藍光，長時間看螢幕更舒服</div>
+            </div>
+            <label class="switch">
+              <input id="toggle-eyecare" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-name">🌙 溫柔收尾定時（晚安模式）</div>
+            <div class="setting-desc">時間到時天色漸暗，小動物打哈欠蓋被子道晚安，減少放下 iPad 的哭鬧</div>
+            <div class="timer-options" id="timer-options">
+              <button class="chip-btn active" data-minutes="0" type="button">關閉</button>
+              <button class="chip-btn" data-minutes="5" type="button">5 分鐘</button>
+              <button class="chip-btn" data-minutes="10" type="button">10 分鐘</button>
+              <button class="chip-btn" data-minutes="15" type="button">15 分鐘</button>
+              <button class="chip-btn chip-night" data-minutes="-1" type="button">立即晚安</button>
+            </div>
+          </div>
+
+          <div class="ipad-tip">
+            <strong>📱 iPad 全螢幕小秘訣：</strong>
+            在 Safari 點右上角「分享」按鈕 → 選擇「<strong>加入主畫面</strong>」，打開就像原生 App，不會誤觸網址列喔！
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="./js/audio.js"></script>
+  <script src="./js/particles.js"></script>
+  <script src="./js/characters.js"></script>
+  <script src="./js/games/bubbles.js"></script>
+  <script src="./js/games/peekaboo.js"></script>
+  <script src="./js/games/fireworks.js"></script>
+  <script src="./js/games/xylophone.js"></script>
+  <script src="./js/games/feedbear.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
