@@ -12,16 +12,16 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
-  <script type="module" crossorigin src="./assets/index-mmZ5eaDW.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-7hTow2I3.css">
+  <script type="module" crossorigin src="./assets/index-Dt0Awnzq.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DZw8LyUq.css">
 </head>
 <body>
   <div id="app" class="app-root">
     <!-- Single Hardware-Accelerated PixiJS v8 WebGL Stage (2yo 2D Clay + Hub) -->
-    <div id="pixi-mount" class="pixi-mount"></div>
+    <div id="pixi-mount" class="pixi-mount stage-active"></div>
 
-    <!-- Lazy-Loaded Three.js WebGL Stage & HUD (5yo 3D Clay Games) -->
-    <div id="three-mount" class="three-mount hidden"></div>
+    <!-- Lazy-Loaded Three.js WebGL Stage & HUD (5yo 3D Clay Games; NEVER display:none on iOS WebGL!) -->
+    <div id="three-mount" class="three-mount stage-hidden"></div>
     <div id="three-hud" class="three-hud hidden"></div>
 
     <!-- Cute Instant Loading Splash (fades out once GPU textures are decoded) -->
@@ -67,7 +67,7 @@
 
     <!-- 3D Clay Bedtime Wind-Down Overlay ("晚安月亮模式") -->
     <div id="bedtime-overlay" class="bedtime-overlay hidden" role="dialog" aria-modal="true" aria-label="晚安休息時間">
-      <img src="./assets/bg-bedtime.webp" alt="晚安小熊與小貓" class="bedtime-bg" />
+      <img src="./assets/bg-bedtime.webp" alt="晚安小熊與小貓" class="bedtime-bg" loading="lazy" decoding="async" />
       <div class="bedtime-caption">
         <h2 class="bedtime-title">天黑囉，小動物去睡覺了</h2>
         <p class="bedtime-sub">明天再一起玩喔，晚安</p>
