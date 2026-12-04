@@ -1,0 +1,9 @@
+{
+  "install": "command -v python3 >/dev/null && command -v node >/dev/null && test -f index.html && python3 -c 'import json, pathlib; m = json.loads(pathlib.Path(\"manifest.json\").read_text(encoding=\"utf-8\")); missing = [i[\"src\"] for i in m.get(\"icons\", []) if not pathlib.Path(i[\"src\"]).exists()]; assert not missing, f\"Missing icons: {missing}\"' && for f in sw.js assets/*.js; do if [ -f \"$f\" ]; then node --check \"$f\"; fi; done",
+  "terminals": [
+    {
+      "name": "Preview Server",
+      "command": "python3 -m http.server 8000"
+    }
+  ]
+}
