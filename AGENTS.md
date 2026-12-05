@@ -29,7 +29,7 @@ description: KidsGames (PixiJS v8 + Three.js + PWA) 實戰避坑指南與強制�
   - 大量重複平面地磚（如 6×6 積木地板）用 `BoxGeometry` 而非 `ExtrudeGeometry`。
   - `group.remove(child)` 回傳的是 `group` 本身而非 `child`，釋放前務必先存下 `const ch = group.children[0]`。
   - 離場時統一用 `Set` 去重釋放幾何、材質、貼圖與 `shadow.map`，執行 `scene.clear()` 與 `renderer.renderLists.dispose()`，並清除所有場景內 `setTimeout`（搭配 `this.destroyed` 檢查）。
-- **相機第 0 幀即時對焦與跨裝置雙軸構圖**：所有跟隨相機在建構子就先 `_snapCamera()`；3D 構圖距離同時計算 `hFov`（寬）與 `vFov`（高）取最大值，並於直立手機自動轉置矩陣格線（3×2 → 2×3）。
+- **相機第 0 幀即時對焦與跨裝置雙軸構圖**：所有跟隨相機在建構子就先 `_snapCamera()`；3D 構圖距離同時計算 `hFov`（寬）與 `vFov`（高）取最大值，並於直立手機自動轉置矩陣格線（如 3×2 → 2×3）。
 
 ## 4. 行動音訊與觸控操作
 - **嚴禁一次並行 `decodeAudioData()` 預載大量 MP3**：會瞬間佔用 ~50MB 未壓縮 PCM 記憶體導致 iOS/Android OOM。改為播放時按需透過**單線程佇列**解碼，搭配上限 12 筆的 **LRU 快取**。
