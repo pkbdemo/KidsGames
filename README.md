@@ -1,7 +1,7 @@
-# 小小遊樂園 v4.0（PixiJS v8 ＋ Three.js 雙引擎・軟萌 3D 黏土風）
+# 小小遊樂園 v4.1（PixiJS v8 ＋ Three.js 雙引擎・軟萌 3D 黏土風）
 
 專為 **1 歲一路玩到 5 歲** 打造的 **iPad A16 / iPhone / 手機 Chrome 跨裝置 60fps GPU 加速互動遊戲合輯**！  
-結合 **PixiJS v8（2D WebGL）＋ Three.js（真 3D WebGL，動態延遲載入）＋ 台灣中文神經語音（65 段）＋ 錄音室混響音效**。
+結合 **PixiJS v8（2D WebGL）＋ Three.js（真 3D WebGL，動態延遲載入）＋ 活潑雙角色卡通中文配音（65 段）＋ 可愛卡通玩具音效**。
 
 - **線上直接玩**：https://pkbdemo.github.io/KidsGames/
 - **工程避坑規範**：[AGENTS.md](./AGENTS.md)
