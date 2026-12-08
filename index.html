@@ -12,9 +12,8 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
-  <script type="module" crossorigin src="./assets/index-Diq6BNzb.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-lmS_f_Qe.css">
-  <link rel="stylesheet" href="./assets/intro-player.css">
+  <script type="module" crossorigin src="./assets/index-Bo3PJlSB.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CcQNxaqD.css">
 </head>
 <body>
   <div id="app" class="app-root">
@@ -31,52 +30,15 @@
       <div class="splash-text">水彩繪本準備中...</div>
     </div>
 
-    <!-- 5-Second Hand-Drawn Transparent Watercolor Storybook Opening Intro (auto-upgrades via assets/colab-media.json) -->
-    <div id="intro-stage" class="intro-stage" role="dialog" aria-label="小小遊樂園片頭動畫（輕點跳過）">
-      <div class="intro-wash-top" aria-hidden="true"></div>
-      <div class="intro-wash-bottom" aria-hidden="true"></div>
-      <div class="intro-book-frame" aria-hidden="true"></div>
-
-      <div class="intro-content">
-        <div class="intro-art-wrap">
-          <svg class="intro-svg-aura" viewBox="0 0 360 360" aria-hidden="true">
-            <!-- Hand-painted pastel watercolor rainbow halo arching visibly above the medallion -->
-            <path class="intro-arc intro-arc-1" d="M 16 190 A 164 164 0 0 1 344 190" stroke="#E4A29B" stroke-width="9" />
-            <path class="intro-arc intro-arc-2" d="M 28 190 A 152 152 0 0 1 332 190" stroke="#ECC382" stroke-width="8" />
-            <path class="intro-arc intro-arc-3" d="M 40 190 A 140 140 0 0 1 320 190" stroke="#A7C79E" stroke-width="7.5" />
-            <path class="intro-arc intro-arc-4" d="M 52 190 A 128 128 0 0 1 308 190" stroke="#99BDD1" stroke-width="7" />
-            <!-- Hand-drawn twinkling golden storybook stars -->
-            <path class="intro-star intro-star-1" d="M28 100 L33 112 L45 116 L33 121 L28 133 L23 121 L11 116 L23 112 Z" fill="#E8BF6A" stroke="#8C674E" stroke-width="1.4" stroke-linejoin="round" />
-            <path class="intro-star intro-star-2" d="M332 90 L337 103 L350 108 L337 113 L332 126 L327 113 L314 108 L327 103 Z" fill="#F0CA7A" stroke="#8C674E" stroke-width="1.4" stroke-linejoin="round" />
-            <path class="intro-star intro-star-3" d="M346 168 L349 176 L357 179 L349 182 L346 190 L343 182 L335 179 L343 176 Z" fill="#E8BF6A" stroke="#8C674E" stroke-width="1.2" stroke-linejoin="round" />
-            <path class="intro-star intro-star-4" d="M16 172 L19 180 L27 183 L19 186 L16 194 L13 186 L5 183 L13 180 Z" fill="#F0CA7A" stroke="#8C674E" stroke-width="1.2" stroke-linejoin="round" />
-          </svg>
-
-          <div class="intro-medallion">
-            <img id="intro-art-img" class="intro-art-img" src="./icons/icon-512.png" alt="雲朵上的水彩彩虹小熊" decoding="async" />
-          </div>
-        </div>
-
-        <h1 class="intro-title">小小遊樂園</h1>
-        <p class="intro-subtitle">經典透明水彩繪本互動遊戲</p>
-
-        <div class="intro-footer">
-          <div class="intro-progress-track" aria-hidden="true">
-            <div class="intro-progress-fill"></div>
-          </div>
-          <span class="intro-skip-pill">輕點畫面跳過</span>
-        </div>
-      </div>
-    </div>
-
     <!-- Minimal Zero-Lag Floating Controls (NO backdrop-filter over WebGL!) -->
     <header class="top-bar" aria-label="遊戲控制列">
       <button id="btn-home" class="fab-btn fab-home hidden" type="button" aria-label="回到首頁">
         <svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true">
-          <path d="M10 30 L32 10 L54 30" fill="none" stroke="#FF7043" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M17 28 V52 C17 54 19 56 21 56 H43 C45 56 47 54 47 52 V28 Z" fill="#FFF3E0" stroke="#FF7043" stroke-width="5" stroke-linejoin="round"/>
-          <rect x="27" y="38" width="10" height="18" rx="4" fill="#FFAB91"/>
-          <circle cx="32" cy="24" r="4" fill="#FFD54F"/>
+          <path d="M12 31 L32 13 L52 31 Z" fill="#E38A7E" fill-opacity="0.72" stroke="#5E4636" stroke-width="3.2" stroke-linejoin="round"/>
+          <path d="M18 30 V50 C18 52.5 20 54 22.5 54 H41.5 C44 54 46 52.5 46 50 V30 Z" fill="#FFF7E6" stroke="#5E4636" stroke-width="3.2" stroke-linejoin="round"/>
+          <path d="M27 54 V40 C27 37.5 29.2 35.8 32 35.8 C34.8 35.8 37 37.5 37 40 V54 Z" fill="#DCA078" fill-opacity="0.78" stroke="#5E4636" stroke-width="2.6"/>
+          <circle cx="32" cy="24.5" r="3.6" fill="#F2CD6B" stroke="#5E4636" stroke-width="2.2"/>
+          <path d="M9 32 L32 11 L55 32" fill="none" stroke="#5E4636" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </button>
 
@@ -91,8 +53,9 @@
           <circle class="hold-ring-bg" cx="32" cy="32" r="28" />
           <circle id="parent-ring-progress" class="hold-ring-fg" cx="32" cy="32" r="28" />
         </svg>
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-          <path fill="currentColor" d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+          <path d="M16 4.5 L18 7.4 C19.1 7.6 20.1 8 21 8.6 L24.2 7.5 L26.2 10.9 L23.8 13.4 C24 14.3 24.1 15.1 24.1 16 C24.1 16.9 24 17.7 23.8 18.6 L26.2 21.1 L24.2 24.5 L21 23.4 C20.1 24 19.1 24.4 18 24.6 L16 27.5 L14 24.6 C12.9 24.4 11.9 24 11 23.4 L7.8 24.5 L5.8 21.1 L8.2 18.6 C8 17.7 7.9 16.9 7.9 16 C7.9 15.1 8 14.3 8.2 13.4 L5.8 10.9 L7.8 7.5 L11 8.6 C11.9 8 12.9 7.6 14 7.4 Z" fill="#E6C99E" fill-opacity="0.72" stroke="#6B513E" stroke-width="1.9" stroke-linejoin="round"/>
+          <circle cx="16" cy="16" r="4.1" fill="#FFFDF6" stroke="#6B513E" stroke-width="1.9"/>
         </svg>
       </button>
     </header>
@@ -124,7 +87,7 @@
     <div id="parent-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="parent-modal-title">
       <div class="modal-card">
         <div class="modal-header">
-          <h2 id="parent-modal-title">家長設定 <small style="font-size:13px;color:#A1887F;font-weight:700;">v6.2</small></h2>
+          <h2 id="parent-modal-title">家長設定 <small style="font-size:13px;color:#A1887F;font-weight:700;">v6.1</small></h2>
           <button id="btn-close-parent" class="modal-close" type="button" aria-label="關閉">✕</button>
         </div>
 
@@ -183,6 +146,5 @@
     </div>
   </div>
 
-  <script defer src="./assets/intro-player.js"></script>
 </body>
 </html>

@@ -1,6 +1,0 @@
-{
-  "introDurationMs": 5000,
-  "introAnimatedWebp": null,
-  "bedtimeAnimatedWebp": null,
-  "notes": "將 Colab 產出的 intro-bear-5s.webp 與 bedtime-loop.webp 放入 assets/ 後，將上方對應欄位改為 './assets/intro-bear-5s.webp' 與 './assets/bedtime-loop.webp' 即可自動升級，全程零 404 錯誤。"
-}
