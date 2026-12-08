@@ -1,0 +1,232 @@
+{
+  "frames": {
+    "bear-idle_bear_eat_open_happy_00": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 320
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 320
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 320
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      }
+    },
+    "bear-idle_bear_eat_open_happy_01": {
+      "frame": {
+        "x": 256,
+        "y": 0,
+        "w": 256,
+        "h": 320
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 320
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 320
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      }
+    },
+    "bear-idle_bear_eat_open_happy_02": {
+      "frame": {
+        "x": 512,
+        "y": 0,
+        "w": 256,
+        "h": 320
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 320
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 320
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      }
+    },
+    "bear-idle_bear_eat_open_happy_03": {
+      "frame": {
+        "x": 768,
+        "y": 0,
+        "w": 256,
+        "h": 320
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 320
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 320
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      }
+    },
+    "bear-idle_bear_eat_open_happy_04": {
+      "frame": {
+        "x": 0,
+        "y": 320,
+        "w": 256,
+        "h": 320
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 320
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 320
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      }
+    },
+    "bear-idle_bear_eat_open_happy_05": {
+      "frame": {
+        "x": 256,
+        "y": 320,
+        "w": 256,
+        "h": 320
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 320
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 320
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      }
+    },
+    "bear-idle_bear_eat_open_happy_06": {
+      "frame": {
+        "x": 512,
+        "y": 320,
+        "w": 256,
+        "h": 320
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 320
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 320
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      }
+    },
+    "bear-idle_bear_eat_open_happy_07": {
+      "frame": {
+        "x": 768,
+        "y": 320,
+        "w": 256,
+        "h": 320
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 320
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 320
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.96
+      }
+    }
+  },
+  "animations": {
+    "bear_eat_open_happy": [
+      "bear-idle_bear_eat_open_happy_00",
+      "bear-idle_bear_eat_open_happy_01",
+      "bear-idle_bear_eat_open_happy_02",
+      "bear-idle_bear_eat_open_happy_03",
+      "bear-idle_bear_eat_open_happy_04",
+      "bear-idle_bear_eat_open_happy_05",
+      "bear-idle_bear_eat_open_happy_06",
+      "bear-idle_bear_eat_open_happy_07"
+    ]
+  },
+  "meta": {
+    "app": "KidsGames_Watercolor_Animator",
+    "version": "1.0",
+    "image": "bear-eat-sheet.webp",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1024,
+      "h": 640
+    },
+    "scale": "1"
+  },
+  "kidsgames": {
+    "sourceAsset": "bear-idle.webp",
+    "preset": "bear_eat_open_happy",
+    "model": "Wan-AI/Wan2.2-TI2V-5B-Diffusers",
+    "seed": 42,
+    "cols": 4,
+    "rows": 2,
+    "frameCount": 8,
+    "frameWidth": 256,
+    "frameHeight": 320,
+    "fps": 8,
+    "loopMode": "pingpong"
+  }
+}
