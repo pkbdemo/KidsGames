@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kids-clay-pixi-three-v12';
+const CACHE_NAME = 'kids-clay-pixi-three-v13';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

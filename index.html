@@ -14,6 +14,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
   <script type="module" crossorigin src="./assets/index-Diq6BNzb.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-lmS_f_Qe.css">
+  <link rel="stylesheet" href="./assets/intro-player.css">
 </head>
 <body>
   <div id="app" class="app-root">
@@ -28,6 +29,44 @@
     <div id="splash" class="splash">
       <img src="./icons/icon-192.png" alt="小小遊樂園" class="splash-icon" />
       <div class="splash-text">水彩繪本準備中...</div>
+    </div>
+
+    <!-- 5-Second Hand-Drawn Transparent Watercolor Storybook Opening Intro (auto-upgrades via assets/colab-media.json) -->
+    <div id="intro-stage" class="intro-stage" role="dialog" aria-label="小小遊樂園片頭動畫（輕點跳過）">
+      <div class="intro-wash-top" aria-hidden="true"></div>
+      <div class="intro-wash-bottom" aria-hidden="true"></div>
+      <div class="intro-book-frame" aria-hidden="true"></div>
+
+      <div class="intro-content">
+        <div class="intro-art-wrap">
+          <svg class="intro-svg-aura" viewBox="0 0 360 360" aria-hidden="true">
+            <!-- Hand-painted pastel watercolor rainbow halo arching visibly above the medallion -->
+            <path class="intro-arc intro-arc-1" d="M 16 190 A 164 164 0 0 1 344 190" stroke="#E4A29B" stroke-width="9" />
+            <path class="intro-arc intro-arc-2" d="M 28 190 A 152 152 0 0 1 332 190" stroke="#ECC382" stroke-width="8" />
+            <path class="intro-arc intro-arc-3" d="M 40 190 A 140 140 0 0 1 320 190" stroke="#A7C79E" stroke-width="7.5" />
+            <path class="intro-arc intro-arc-4" d="M 52 190 A 128 128 0 0 1 308 190" stroke="#99BDD1" stroke-width="7" />
+            <!-- Hand-drawn twinkling golden storybook stars -->
+            <path class="intro-star intro-star-1" d="M28 100 L33 112 L45 116 L33 121 L28 133 L23 121 L11 116 L23 112 Z" fill="#E8BF6A" stroke="#8C674E" stroke-width="1.4" stroke-linejoin="round" />
+            <path class="intro-star intro-star-2" d="M332 90 L337 103 L350 108 L337 113 L332 126 L327 113 L314 108 L327 103 Z" fill="#F0CA7A" stroke="#8C674E" stroke-width="1.4" stroke-linejoin="round" />
+            <path class="intro-star intro-star-3" d="M346 168 L349 176 L357 179 L349 182 L346 190 L343 182 L335 179 L343 176 Z" fill="#E8BF6A" stroke="#8C674E" stroke-width="1.2" stroke-linejoin="round" />
+            <path class="intro-star intro-star-4" d="M16 172 L19 180 L27 183 L19 186 L16 194 L13 186 L5 183 L13 180 Z" fill="#F0CA7A" stroke="#8C674E" stroke-width="1.2" stroke-linejoin="round" />
+          </svg>
+
+          <div class="intro-medallion">
+            <img id="intro-art-img" class="intro-art-img" src="./icons/icon-512.png" alt="雲朵上的水彩彩虹小熊" decoding="async" />
+          </div>
+        </div>
+
+        <h1 class="intro-title">小小遊樂園</h1>
+        <p class="intro-subtitle">經典透明水彩繪本互動遊戲</p>
+
+        <div class="intro-footer">
+          <div class="intro-progress-track" aria-hidden="true">
+            <div class="intro-progress-fill"></div>
+          </div>
+          <span class="intro-skip-pill">輕點畫面跳過</span>
+        </div>
+      </div>
     </div>
 
     <!-- Minimal Zero-Lag Floating Controls (NO backdrop-filter over WebGL!) -->
@@ -85,7 +124,7 @@
     <div id="parent-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="parent-modal-title">
       <div class="modal-card">
         <div class="modal-header">
-          <h2 id="parent-modal-title">家長設定 <small style="font-size:13px;color:#A1887F;font-weight:700;">v6.1</small></h2>
+          <h2 id="parent-modal-title">家長設定 <small style="font-size:13px;color:#A1887F;font-weight:700;">v6.2</small></h2>
           <button id="btn-close-parent" class="modal-close" type="button" aria-label="關閉">✕</button>
         </div>
 
@@ -144,5 +183,6 @@
     </div>
   </div>
 
+  <script defer src="./assets/intro-player.js"></script>
 </body>
 </html>
