@@ -7,7 +7,7 @@
 | 順序 | Notebook | 用途與產出 | 一鍵在 Google Colab 開啟 |
 | :---: | :--- | :--- | :--- |
 | **Wave 1A** | [`01_KidsGames_Intro_and_Bedtime_5s.ipynb`](./01_KidsGames_Intro_and_Bedtime_5s.ipynb) | **5 秒手繪水彩片頭**（`intro-bear-5s.webp` / `.mp4`）＋ **5 秒晚安月亮哄睡循環**（`bedtime-loop.webp` / `.mp4`） | [開啟 Wave 1A](https://colab.research.google.com/github/pkbdemo/KidsGames/blob/main/tools/colab/01_KidsGames_Intro_and_Bedtime_5s.ipynb) |
-| **Wave 1B** | [`02_KidsGames_Batch_Watercolor_Repaint.ipynb`](./02_KidsGames_Batch_Watercolor_Repaint.ipynb) | **18 張舊版塑膠／向量素材一鍵重繪成 Beatrix Potter × 吉卜力透明水彩**（2 背景＋5 點心＋5 躲貓貓藏身處＋6 首頁徽章），附新舊對照圖 | [開啟 Wave 1B](https://colab.research.google.com/github/pkbdemo/KidsGames/blob/main/tools/colab/02_KidsGames_Batch_Watercolor_Repaint.ipynb) |
+| **Wave 1B** | [`02_KidsGames_Batch_Watercolor_Repaint.ipynb`](./02_KidsGames_Batch_Watercolor_Repaint.ipynb) | **18 張舊版塑膠／向量素材一鍵重繪成 Beatrix Potter × 吉卜力透明水彩**（採輕量 6.5GB `SDXL 1.0 + 水彩 LoRA` 2–3 分鐘完稿，含 2 背景＋5 點心＋5 躲貓貓藏身處＋6 首頁徽章與新舊對照圖） | [開啟 Wave 1B](https://colab.research.google.com/github/pkbdemo/KidsGames/blob/main/tools/colab/02_KidsGames_Batch_Watercolor_Repaint.ipynb) |
 | **單角試跑** | [`KidsGames_Watercolor_Animator.ipynb`](./KidsGames_Watercolor_Animator.ipynb) | 單角色精調（預設 `bear-idle.webp` → 張大嘴＋開心笑 8 幀 WebP Sprite Sheet ＋ 獨立單幀） | [開啟單角工廠](https://colab.research.google.com/github/pkbdemo/KidsGames/blob/main/tools/colab/KidsGames_Watercolor_Animator.ipynb) |
 | **Wave 2+3** | [`03_KidsGames_Batch_Animals_and_VFX.ipynb`](./03_KidsGames_Batch_Animals_and_VFX.ipynb) | **5 隻動物＋太陽批次動態 Sprite Sheet** ＋ **3 組水彩特效**（泡泡水花／火車蒸汽／星花煙火）＋ **4 張 3D 無縫水彩貼圖** | [開啟 Wave 2+3](https://colab.research.google.com/github/pkbdemo/KidsGames/blob/main/tools/colab/03_KidsGames_Batch_Animals_and_VFX.ipynb) |
 
