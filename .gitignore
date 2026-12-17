@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+node_modules/
+blender/previews/
+.DS_Store

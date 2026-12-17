@@ -1,0 +1,739 @@
+/* KidsGames v13.0 — Japanese Anime Cel-Shaded UI Theme
+ * Strictly AGENTS.md compliant: ZERO backdrop-filter over WebGL canvas!
+ * Uses crisp warm-ink cel borders (#452C24) and luminous gouache cream surfaces (#FFFDF6).
+ */
+
+:root {
+  --ink: #452C24;
+  --ink-soft: #755547;
+  --cream: #FFFDF6;
+  --cream-warm: #FFF5E2;
+  --sakura: #FFAEC6;
+  --sakura-deep: #E86A8C;
+  --sky: #5AB5F0;
+  --sun: #FFE066;
+  --mint: #6ED4A8;
+  --radius-pill: 999px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #5AB5F0;
+  font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.app-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Single WebGL Stage (NEVER display:none — always visibility/opacity!) */
+.three-mount {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  touch-action: none;
+}
+
+.three-mount canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+}
+
+.stage-active {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.stage-hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.three-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* ── Instant Anime Loading Splash ── */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: linear-gradient(180deg, #64BEF8 0%, #B8E6FF 62%, #FFF5E2 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+.splash.fade-out {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.splash-card {
+  background: var(--cream);
+  border: 3.5px solid var(--ink);
+  border-radius: 30px;
+  padding: 24px 34px;
+  box-shadow: 0 8px 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.splash-icon {
+  width: 98px;
+  height: 98px;
+  border-radius: 24px;
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  animation: splashBounce 1.4s ease-in-out infinite;
+}
+
+.splash-title {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.splash-sub {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+@keyframes splashBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-7px) scale(1.03); }
+}
+
+/* ── Top Floating Controls ── */
+.top-bar {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.fab-btn {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: var(--cream);
+  box-shadow: 0 4px 0 var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  padding: 0;
+  transition: transform 0.12s ease;
+}
+
+.fab-btn:active {
+  transform: translateY(2px) scale(0.95);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.fab-parent {
+  margin-left: auto;
+}
+
+.hold-ring {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.hold-ring-bg {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 5;
+}
+
+.hold-ring-fg {
+  fill: none;
+  stroke: #FF7896;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 176;
+  stroke-dashoffset: 176;
+}
+
+.timer-badge {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius-pill);
+  padding: 5px 14px;
+  box-shadow: 0 3px 0 var(--ink);
+  font-weight: 900;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  pointer-events: none;
+}
+
+.timer-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #FF7A88;
+}
+
+.parent-hint {
+  position: fixed;
+  top: calc(max(10px, env(safe-area-inset-top)) + 62px);
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 45;
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--ink);
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.parent-hint.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ── Eye-Care Warm Filter ── */
+.eyecare-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(255, 198, 128, 0.16);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.eyecare-overlay.active {
+  opacity: 1;
+}
+
+/* ── Bedtime Starry Anime Wind-Down ── */
+.bedtime-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #141936;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 28px 20px max(28px, env(safe-area-inset-bottom));
+}
+
+.bedtime-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.92;
+}
+
+.bedtime-caption {
+  position: relative;
+  z-index: 2;
+  background: rgba(24, 30, 62, 0.88);
+  border: 3px solid #FFE494;
+  border-radius: 24px;
+  padding: 16px 26px;
+  text-align: center;
+  color: #FFFDF5;
+  margin-bottom: 18px;
+  box-shadow: 0 6px 0 rgba(12, 16, 36, 0.8);
+}
+
+.bedtime-title {
+  margin: 0 0 6px;
+  font-size: clamp(18px, 4.5vw, 26px);
+  font-weight: 900;
+  color: #FFE896;
+}
+
+.bedtime-sub {
+  margin: 0;
+  font-size: clamp(13px, 3.2vw, 17px);
+  font-weight: 700;
+  color: #E6ECF8;
+}
+
+.bedtime-unlock-btn {
+  position: relative;
+  z-index: 2;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 3px solid #FFE494;
+  background: rgba(24, 30, 62, 0.92);
+  color: #FFFDF5;
+  font-weight: 900;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ── Parent Settings Modal ── */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  background: rgba(34, 24, 20, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 440px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--cream);
+  border: 3.5px solid var(--ink);
+  border-radius: 26px;
+  box-shadow: 0 8px 0 var(--ink);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 2.5px solid #EFE3CE;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.modal-header small {
+  font-size: 13px;
+  color: #9A7868;
+  font-weight: 800;
+  margin-left: 6px;
+}
+
+.modal-close {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  background: #FFE8E8;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.modal-body {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.setting-name {
+  font-weight: 900;
+  font-size: 15px;
+}
+
+.setting-desc {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 52px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.switch input { opacity: 0; width: 0; height: 0; }
+
+.slider {
+  position: absolute;
+  inset: 0;
+  background: #DFD2BE;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.slider::before {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  left: 3px;
+  top: 2.5px;
+  border-radius: 50%;
+  background: #FFFDF6;
+  border: 2px solid var(--ink);
+  transition: transform 0.2s;
+}
+
+.switch input:checked + .slider {
+  background: var(--mint);
+}
+
+.switch input:checked + .slider::before {
+  transform: translateX(21px);
+}
+
+.setting-block {
+  border-top: 2px dashed #E8D8BF;
+  padding-top: 12px;
+}
+
+.timer-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.chip-btn {
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--cream-warm);
+  color: var(--ink);
+  padding: 6px 13px;
+  font-size: 13px;
+  font-weight: 900;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 2.5px 0 var(--ink);
+}
+
+.chip-btn.active {
+  background: var(--sun);
+}
+
+.chip-btn.chip-night {
+  background: #2C3668;
+  color: #FFE894;
+}
+
+.ipad-tip {
+  background: #EEF8FF;
+  border: 2px solid #8CC6EC;
+  border-radius: 16px;
+  padding: 11px 13px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #365066;
+}
+
+/* ── Shared Anime Game HUD Components (ZERO backdrop-filter!) ── */
+.anime-pill {
+  background: var(--cream);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 4px 0 var(--ink);
+  font-weight: 900;
+  pointer-events: auto;
+}
+
+.anime-banner {
+  background: var(--cream);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-pill);
+  padding: 7px 18px;
+  box-shadow: 0 4px 0 var(--ink);
+  font-weight: 900;
+  font-size: clamp(14px, 3.6vw, 19px);
+  letter-spacing: 0.03em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.anime-btn {
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  font-family: inherit;
+  font-weight: 900;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.anime-btn:active {
+  transform: translateY(2px) scale(0.96);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.anime-btn.active {
+  background: var(--sun);
+}
+
+/* ── Hub Illustrated Anime Game Cards ── */
+.hub-ui {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.hub-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 0 56px;
+  text-align: center;
+}
+
+.hub-sub {
+  background: rgba(255, 253, 246, 0.94);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 3px 13px;
+  font-size: clamp(11px, 2.7vw, 13px);
+  font-weight: 800;
+  color: var(--ink-soft);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.hub-deck {
+  pointer-events: auto;
+  max-width: 980px;
+  width: 100%;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 680px) {
+  .hub-deck {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+.anime-game-card {
+  position: relative;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  background: var(--cream);
+  box-shadow: 0 5px 0 var(--ink);
+  overflow: hidden;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.14s ease;
+}
+
+.anime-game-card:hover {
+  transform: translateY(-3px);
+}
+
+.anime-game-card:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.card-art-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #CBEBFF;
+  border-bottom: 2.5px solid var(--ink);
+}
+
+.card-art-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.card-age-tag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--ink);
+  background: #FFE678;
+}
+
+.card-age-tag.age-45 {
+  background: #FFD0DE;
+}
+
+.card-meta {
+  padding: 7px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.card-title {
+  font-size: clamp(13px, 3.2vw, 16px);
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.card-desc {
+  font-size: clamp(10.5px, 2.5vw, 12px);
+  font-weight: 700;
+  color: var(--ink-soft);
+  line-height: 1.25;
+}
+
+/* ── In-Game Bottom Dock ── */
+.game-ui {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.game-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 58px;
+}
+
+.game-dock {
+  pointer-events: auto;
+  background: rgba(255, 253, 246, 0.96);
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 0 5px 0 var(--ink);
+  padding: 8px 10px;
+  margin: 0 auto;
+  max-width: 780px;
+  width: fit-content;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dock-item {
+  border: 2.5px solid var(--ink);
+  border-radius: 15px;
+  background: var(--cream-warm);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  padding: 7px 12px;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: clamp(12px, 3vw, 14px);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  touch-action: manipulation;
+  transition: transform 0.1s ease, background 0.12s ease;
+}
+
+.dock-item:active {
+  transform: translateY(2px) scale(0.95);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.dock-item.active {
+  background: var(--sun);
+}
+
+.dock-item.done {
+  background: #C6F6D8;
+}

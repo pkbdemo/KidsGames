@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kids-clay-pixi-three-v19';
+const CACHE_NAME = 'sakura-anime-3d-v13-0';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -6,9 +6,9 @@ self.addEventListener('install', () => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
@@ -17,7 +17,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML navigations so iOS Safari/PWA always loads newest fixes immediately
+  // Network-first for HTML navigations (AGENTS.md mandatory rule!)
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first with background refresh for immutable assets, images & voiceovers
+  // Cache-first with background refresh for models, textures, voiceovers & JS/CSS bundles
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)

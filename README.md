@@ -1,51 +1,53 @@
-# 🍃 小小遊樂園 — 吉卜力 3D 繪本樂園（KidsGames v12.0）
+# 🌸 晴空櫻丘小鎮 — 日系動漫 3D 繪本樂園（KidsGames v13.0）
 
-專為 **1–2 歲幼童** 與 **5 歲學齡前兒童** 從頭打造的 **吉卜力風非真實感渲染（NPR）3D 繪本互動合輯**，部署於 GitHub Pages（PWA 可安裝離線遊玩）：
+專為 **2–5 歲幼兒與學齡前孩子** 全面重做打造的 **日系動漫三渲二（NPR Cel Shading）旗艦 3D 互動繪本樂園**，部署於 GitHub Pages（PWA 支援 iPad / iPhone 全螢幕離線暢玩）：
 👉 **線上試玩**：https://pkbdemo.github.io/KidsGames/
 
 ---
 
-## ✨ v12.0 全新吉卜力 NPR 美術與遊戲全面重構
+## ✨ v13.0 全新日系三渲二（Blender NPR ➔ Three.js `MeshToonMaterial`）架構
 
-- **Blender NPR 賽璐珞色塊渲染（Cel Shading）**：所有 3D 資產皆以 Blender 4.0 NPR 節點（`Diffuse BSDF → Shader to RGB → Constant 3-Band ColorRamp`）製作明確的 **三段色塊光影**（清澈冷藍陰影／濃郁水粉主色／暖陽高光）與階梯式逆光輪廓光，搭配 Three.js 自研 `mediump` 行動端安全吉卜力著色器（[`assets/ghibli-npr.js`](assets/ghibli-npr.js)）與手繪積雲天空穹頂。
-- **實體 3D 反轉法線手繪外輪廓線（Solidify Inverted-Hull Outlines）**：每個模型皆在 Blender 透過 `Solidify` 修改器（`use_flip_normals=True`, `offset=1.0`, `use_rim=False`）生成暖棕色（`#382820`）手繪墨線外殼，在 EEVEE 與 Three.js 皆以單面背面剔除高效呈現流暢動漫描邊。
-- **14 個世界完全獨立素材（零跨遊戲共用）**：大廳與 13 款遊戲各自擁有專屬獨立的 `.glb` 模型資料夾（共 **89 個獨立 `.glb` 資產**），每款遊戲的背景、角色、機關與玩法皆依 Blender 3D 主流遊戲模式從頭設計！
+徹底刪除舊版 13 款遊戲與生硬球柱模型，改以 **4 款旗艦級全新玩法** 搭配完整動漫製作管線從頭打造：
 
----
-
-## 🎮 14 個獨立吉卜力 3D 世界一覽
-
-| 館別 | 路由 | 遊戲名稱 | 全新 3D 玩法設計 | 獨立資產目錄（零共用） |
-| :--- | :--- | :--- | :--- | :--- |
-| **大廳** | `#hub` | **山丘風車童話村** | 旋轉大風車、巨大神木樟樹、點擊森林精靈／探險家／小狐狸互動 | `assets/models/hub/` (6 GLBs) |
-| **1–2歲** | `#shapes` | **石碑古蹟拼圖** | 3D 苔蘚古蹟祭壇符文槽配對、拉普達石像守護者歡呼互動 | `assets/models/game_shapes/` (8 GLBs) |
-| **1–2歲** | `#sizes` | **森林木靈疊疊樂** | 竹林溪畔青苔石台，將木靈／橡果精靈／石燈籠從大到小疊疊樂 | `assets/models/game_sizes/` (5 GLBs) |
-| **1–2歲** | `#colors` | **海原海上列車** | 淺海車站彩繪列車進站，幫披風小旅人搭上同色車廂啟航 | `assets/models/game_colors/` (5 GLBs) |
-| **1–2歲** | `#shadows` | **月光皮影森林** | 和紙燈籠皮影戲台，看剪影猜出撐傘精靈、黑貓、紅豬、煤炭與白龍 | `assets/models/game_shadows/` (6 GLBs) |
-| **1–2歲** | `#bubbles` | **空中花園泡泡** | 浮空噴泉吹出賽璐珞玻璃泡泡，點擊天空飛船與紙飛機觸發泡泡雨 | `assets/models/game_bubbles/` (5 GLBs) |
-| **1–2歲** | `#peekaboo` | **森林樹洞捉迷藏** | 6 座機關躲藏點（樹洞門、紅信箱、繡球花叢、藤籃、蘑菇、水車屋）與鏡頭推進特寫 | `assets/models/game_peekaboo/` (13 GLBs) |
-| **1–2歲** | `#fireworks` | **星夜飛船煙火祭** | 月夜海港山城，自由施放 3D 水晶煙火、祈福天燈與飛船煙火大秀 | `assets/models/game_fireworks/` (5 GLBs) |
-| **1–2歲** | `#xylophone` | **風之谷流水竹琴** | 完整 C 大調 8 音階流水竹管琴（含 Fa、Si），小藍鳥跳躍伴唱與 3 首導引兒歌 | `assets/models/game_xylophone/` (5 GLBs) |
-| **1–2歲** | `#feedbear` | **森林烘焙坊** | 麵包熊大廚張嘴咀嚼互動，餵食拉普達荷包蛋吐司、焦糖布丁、飯糰等 6 道動畫美食 | `assets/models/game_feedbear/` (8 GLBs) |
-| **5歲館** | `#blocks` | **天空之島建築師** | 360° 環繞浮空石島沙盒，在 6×6 綠地自由建造風車塔、小屋、鐘樓、石橋與飛行石神殿 | `assets/models/game_blocks/` (7 GLBs) |
-| **5歲館** | `#memory` | **魔法圖書館翻牌** | 巫師書桌魔導書翻牌配對（6／12／16 張難度、直立手機自動轉置矩陣） | `assets/models/game_memory/` (2 GLBs) |
-| **5歲館** | `#driver` | **海濱公路雙翼車** | 第三人稱地中海海岸環島兜風、燈塔與石橋飛躍坡道，收集 10 顆海濱金星 | `assets/models/game_driver/` (6 GLBs) |
-| **5歲館** | `#runner` | **魔女掃帚大冒險** | 魔女與黑貓掃帚飛行跑酷，橫越紅瓦海鎮／夕陽山谷／極光星海，含二段跳、俯衝、護盾與極光 Bonus Time | `assets/models/game_runner/` (8 GLBs) |
+1. **Blender 4.0 建模、UV 繪製與球體法線轉移（`DATA_TRANSFER` Apply）**：
+   - 4 位全新精雕日系 Q 版角色（**小花 Hana**、**豆柴 Mame**、**小梅 Ume**、**咪醬 Mikan**），擁有圓潤臉頰與尖巧下巴、分層弧形瀏海髮片、獨立浮動眼球／眼白／睫毛／眉毛／眨眼眼皮網格。
+   - 臉部與瀏海套用 **`DATA_TRANSFER` 修改器** 自光滑球體轉移客製平滑法線並 **`Apply` 烘焙進 `.glb`**，徹底消除 3D 鼻翼與眼窩鋸齒陰影。
+   - 套用 `Solidify` 修改器（`use_flip_normals=True`, `offset=1.0`, `use_rim=False`）產生乾淨暖棕色手繪描邊，並提供 EEVEE `Standard`＋`Diffuse BSDF → Shader to RGB → Constant ColorRamp` 預覽驗證（[`blender/lib/eevee_preview.py`](blender/lib/eevee_preview.py)）。
+   - 手繪無縫動漫貼圖（草地、檜木、石板、紅瓦、水波、臉部腮紅、雙層光澤虹膜、柴犬／三花貓毛色與便當料理）完整 UV 展開並壓縮封裝至 `.glb`。
+2. **Three.js 賽璐珞即時渲染與視線追蹤**：
+   - 透過官方 `GLTFLoader` 載入 `.glb`，遍歷所有材質替換為分層級 **`THREE.MeshToonMaterial`**（`skin / hair / cloth / wood / stone / foliage / water / shiny` 專屬 `NearestFilter` 階梯 `gradientMap` ＋ 色相陰影著色與動漫輪廓光）。
+   - 搭配單一明確方向光（`THREE.DirectionalLight`）與 34° 長焦壓縮鏡頭、手繪新海誠／吉卜力天空與窗景、安全邊界 `OrbitControls`，以及即時滑鼠／觸控**頭部與浮動虹膜視線追蹤（Gaze Tracking）**。
+3. **行動端 WebGL2 防崩潰與台灣中文語音**：
+   - 嚴格遵守 `AGENTS.md`（零 ShadowMap、零 `backdrop-filter`、行動像素比上限、序列化 LRU 語音快取、Network-First Service Worker），並全新錄製 24 句台灣中文角色互動配音。
 
 ---
 
-## 🛠️ Blender 資產重建流程
+## 🎮 晴空櫻丘小鎮與 4 款旗艦級全新遊戲
 
-所有模型均由腳本自動生成並匯出為 glTF 2.0 `.glb`（可於無頭 Linux 環境一鍵重建全部 89 個獨立資產）：
+| 館別 | 路由 | 遊戲名稱 | 全新互動玩法 |
+| :--- | :--- | :--- | :--- |
+| **大廳** | `#hub` | **晴空櫻丘小鎮** | 4 位動漫主角全員登場、滑鼠／手指視線追蹤、點擊歡呼互動與 4 張手繪動漫插畫入口卡 |
+| **2–3歲** | `#garden` | **🌸 櫻花小園丁** | 點土堆播種 ➔ 黃銅澆水壺凌空傾斜灑水 ➔ 5 種精雕花朵（櫻花、向日葵、鬱金香、紫陽花、風鈴草）盛開招來 3D 蝴蝶 |
+| **2–3歲** | `#onsen` | **🛁 溫泉小柴犬** | 檜木溫泉泡湯儀式：海綿抹滿 Q 彈泡泡 ➔ 木瓢溫水沖洗 ➔ 暖風吹蓬蓬 ➔ 切換溫泉毛巾柚子／櫻花冠／小黃鴨頭飾 |
+| **4–5歲** | `#bento` | **🍱 可愛便當職人** | 視覺圖示「客製訂單」＋「自由創作」雙模式，將熊貓／貓咪飯糰、玉子燒、章魚香腸、炸蝦、草莓等 8 款美食擺入木便當盒 |
+| **4–5歲** | `#postman` | **🐾 貓咪郵差送信去** | 5 關日系運河旋轉小橋解謎：點擊旋轉和風木橋連通道路，看三花貓咪醬小跑過橋收集愛心信件送給豆柴鄰居 |
+
+---
+
+## 🛠️ 本地重建指令
 
 ```bash
-blender --background --python blender/build_all.py
-```
+# 1. 重建手繪 UV 貼圖與台灣中文語音
+python3 blender/scripts/paint_anime_textures.py
+python3 blender/scripts/gen_voices.py
 
-### 核心目錄結構
-- `blender/lib/ghibli_npr_kit.py` — Blender 4.0 NPR ColorRamp 材質與 Solidify 反轉法線外框工具庫
-- `blender/lib/ghibli_preview.py` — EEVEE 四視角轉盤自動渲染檢驗腳本
-- `blender/scripts/` — 各場景獨立建模腳本（`build_hub.py`, `build_toddler_part1.py`, `build_toddler_part2.py`, `build_5yo_worlds.py`）
-- `assets/ghibli-npr.js` — Three.js 行動端強化 3 段賽璐珞著色器與手繪積雲天空引擎
-- `assets/glb-loader.js` — 零共用清單載入器與材質快取
-- `assets/games/` — 模組化 14 個 3D 遊戲實作（`common.js`, `toddler_a.js`, `toddler_b.js`, `adventure_games.js`, `registry.js`）與大廳 `assets/ghibli-hub.js`
+# 2. 使用 Blender 4.0 建模、Apply 球體法線轉移並匯出全部 33 個 .glb
+blender --background --python blender/build_all.py
+
+# 3. 驗證 Blender EEVEE Standard ColorRamp 角色渲染預覽
+xvfb-run -a blender --background --python blender/lib/eevee_preview.py
+
+# 4. 建置 Vite 正式版至根目錄（GitHub Pages 直接發佈）
+npm install
+npm run build
+```

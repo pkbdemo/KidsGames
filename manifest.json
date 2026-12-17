@@ -1,13 +1,13 @@
 {
-  "name": "小小遊樂園 - 3D 黏土寶寶遊戲合輯",
-  "short_name": "小小遊樂園",
-  "description": "專為 2 歲寶寶設計的 PixiJS WebGL 軟萌 3D 黏土風 5 合 1 快樂小遊戲，支援 iPad 全螢幕與離線遊玩。",
+  "name": "晴空櫻丘小鎮 — 日系動漫 3D 繪本樂園",
+  "short_name": "櫻丘樂園",
+  "description": "專為 2–5 歲孩子打造的日系三渲二（Blender NPR + Three.js MeshToonMaterial）旗艦級 3D 動漫互動樂園，支援 iPad 全螢幕與離線遊玩。",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#FFF6E5",
-  "theme_color": "#94D8F8",
-  "lang": "zh-TW",
+  "background_color": "#EAF5FD",
+  "theme_color": "#5AB5F0",
+  "lang": "zh-Hant-TW",
   "icons": [
     {
       "src": "./icons/icon-192.png",
