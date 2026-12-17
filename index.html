@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="小小遊樂園" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#E5F1F6" />
-  <title>小小遊樂園 - 3D 玩具王國</title>
+  <title>小小遊樂園 - 吉卜力 3D 繪本樂園</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
@@ -17,17 +17,17 @@
 </head>
 <body>
   <div id="app" class="app-root">
-    <!-- Single Hardware-Accelerated WebGL Stage (Unified Three.js AAA 3D Toyland Hub + All 13 Games) -->
+    <!-- Single Hardware-Accelerated WebGL Stage (Unified Three.js Ghibli NPR Hub + All 13 Games) -->
     <div id="pixi-mount" class="pixi-mount stage-hidden"></div>
 
     <!-- Single Mobile-Hardened Three.js WebGL Stage & HUD (NEVER display:none!) -->
     <div id="three-mount" class="three-mount stage-active"></div>
     <div id="three-hud" class="three-hud"></div>
 
-    <!-- Cute Instant Loading Splash (fades out once 3D Toyland boots) -->
+    <!-- Cute Instant Loading Splash (fades out once 3D Ghibli World boots) -->
     <div id="splash" class="splash">
       <img src="./icons/icon-192.png" alt="小小遊樂園" class="splash-icon" />
-      <div class="splash-text">3D 玩具王國準備中...</div>
+      <div class="splash-text">吉卜力 3D 繪本樂園準備中...</div>
     </div>
 
     <!-- Minimal Zero-Lag Floating Controls (NO backdrop-filter over WebGL!) -->
@@ -87,7 +87,7 @@
     <div id="parent-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="parent-modal-title">
       <div class="modal-card">
         <div class="modal-header">
-          <h2 id="parent-modal-title">家長設定 <small style="font-size:13px;color:#A1887F;font-weight:700;">v11.0</small></h2>
+          <h2 id="parent-modal-title">家長設定 <small style="font-size:13px;color:#A1887F;font-weight:700;">v12.0</small></h2>
           <button id="btn-close-parent" class="modal-close" type="button" aria-label="關閉">✕</button>
         </div>
 

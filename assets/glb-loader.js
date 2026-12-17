@@ -1,510 +1,396 @@
 /**
- * KidsGames v11.0 — Zero-Dependency Binary glTF 2.0 (.glb) Loader & Stylized Low-Poly Asset Cache
+ * KidsGames v12.0 — Isolated Per-Game Binary glTF 2.0 (.glb) Loader for Ghibli NPR Assets
  *
- * Designed specifically for mobile WebGL2 safety (AGENTS.md):
- *   - Zero external CDN or duplicate Three.js bundle; uses exact Three.js r187 constructors from getAAAThree().
- *   - Parses binary .glb (POSITION, NORMAL, TEXCOORD_0, COLOR_0, indices, node hierarchy, extras).
- *   - Maps Blender material `extras` directly to our Stylized Low-Poly `createAAAMaterial()` shader.
- *   - Caches parsed BufferGeometry with `userData.keepAlive = true` (zero GPU churn across scenes).
- *   - Supports dynamic `tintColor` / `tintSecondary` per material `tintSlot` ("primary" | "accent").
- *   - Graceful fallback: if any .glb is unavailable or times out, returns null so procedural fallback runs seamlessly.
+ * STRICT ZERO-SHARING GUARANTEE:
+ *   Every single one of the 14 scenes (Hub + 13 Games) has its OWN dedicated directory
+ *   under `assets/models/<scene>/` with ZERO cross-game asset sharing!
+ *
+ * Features:
+ *   - Zero external CDN / Three.js duplication (uses exact Three.js r187 constructors from getGhibliThree())
+ *   - Binds `surface: "ink"` to FrontSide backface-culled Solidify Inverted-Hull outlines
+ *   - Binds `surface: "cel*"` to 3-band Ghibli Cel-Shading materials with exact `shadowHex`/`hiHex`
+ *   - Persistent `keepAlive: true` geometry cache per scene + `tintSlot` dynamic color swapping
  */
 
-import { getAAAThree, createAAAMaterial } from "./aaa-pbr.js";
+import { getGhibliThree, createGhibliCelMaterial, createGhibliInkMaterial } from "./ghibli-npr.js";
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 1. Model Manifest (46 Stylized Low-Poly .glb Assets Covering Hub + 13 Games)
-// ─────────────────────────────────────────────────────────────────────────────
-const BASE = "./assets/models/";
+const B = "./assets/models/";
 
-export const MODEL_MANIFEST = {
-  // Core 6 Articulated Animals
-  bear:         `${BASE}animals/bear.glb`,
-  cat:          `${BASE}animals/cat.glb`,
-  dog:          `${BASE}animals/dog.glb`,
-  bunny:        `${BASE}animals/bunny.glb`,
-  duck:         `${BASE}animals/duck.glb`,
-  frog:         `${BASE}animals/frog.glb`,
-
-  // 6 Gourmet Stylized Foods
-  strawberry:   `${BASE}foods/strawberry.glb`,
-  apple:        `${BASE}foods/apple.glb`,
-  banana:       `${BASE}foods/banana.glb`,
-  watermelon:   `${BASE}foods/watermelon.glb`,
-  cupcake:      `${BASE}foods/cupcake.glb`,
-  cookie:       `${BASE}foods/cookie.glb`,
-
-  // 6 Interactive Mechanism Hiding Spots
-  barn:         `${BASE}spots/barn.glb`,
-  gift:         `${BASE}spots/gift.glb`,
-  bush:         `${BASE}spots/bush.glb`,
-  cloud:        `${BASE}spots/cloud.glb`,
-  tree:         `${BASE}spots/tree.glb`,
-  mushroom:     `${BASE}spots/mushroom.glb`,
-
-  // Celestial & Shared Nature Kit
-  sun:          `${BASE}env/sun.glb`,
-  moon:         `${BASE}env/moon.glb`,
-  env_cloud:    `${BASE}env/cloud.glb`,
-  tree_round:   `${BASE}env/tree-round.glb`,
-  tree_pine:    `${BASE}env/tree-pine.glb`,
-  hub_island:   `${BASE}env/hub-island.glb`,
-  flower:       `${BASE}env/flower.glb`,
-
-  // 1-2yo Game Specific Props
-  shape_circle:   `${BASE}props/shape-circle.glb`,
-  shape_square:   `${BASE}props/shape-square.glb`,
-  shape_triangle: `${BASE}props/shape-triangle.glb`,
-  shape_star:     `${BASE}props/shape-star.glb`,
-  shape_heart:    `${BASE}props/shape-heart.glb`,
-  shape_moon:     `${BASE}props/shape-moon.glb`,
-  pedestal:       `${BASE}props/pedestal.glb`,
-  charm_star:     `${BASE}props/charm-star.glb`,
-  charm_heart:    `${BASE}props/charm-heart.glb`,
-  charm_flower:   `${BASE}props/charm-flower.glb`,
-  gem_crystal:    `${BASE}props/gem-crystal.glb`,
-  xylo_bar:       `${BASE}props/xylo-bar.glb`,
-  xylo_mallet:    `${BASE}props/xylo-mallet.glb`,
-  music_note:     `${BASE}props/music-note.glb`,
-  honey_jar:      `${BASE}props/honey-jar.glb`,
-
-  // Vehicles & Bridges
-  tram_loco:      `${BASE}vehicles/tram-loco.glb`,
-  tram_wagon:     `${BASE}vehicles/tram-wagon.glb`,
-  viaduct_arch:   `${BASE}env/viaduct-arch.glb`,
-  rainbow_car:    `${BASE}vehicles/rainbow-car.glb`,
-  driver_barn:    `${BASE}env/driver-barn.glb`,
-  boost_ramp:     `${BASE}props/boost-ramp.glb`,
-
-  // 5yo Blocks Town & Memory Island
-  block_cube:     `${BASE}blocks/cube.glb`,
-  block_roof:     `${BASE}blocks/roof.glb`,
-  block_tower:    `${BASE}blocks/tower.glb`,
-  block_arch:     `${BASE}blocks/arch.glb`,
-  block_star:     `${BASE}blocks/star.glb`,
-  blocks_island:  `${BASE}env/blocks-island.glb`,
-  memory_card:    `${BASE}props/memory-card.glb`,
-
-  // 5yo Gingerbread Cookie Runner (Full 3D Articulated Upgrade!)
-  gingerbread:    `${BASE}characters/gingerbread.glb`,
-  obs_cane:       `${BASE}runner/obs-cane.glb`,
-  obs_cake:       `${BASE}runner/obs-cake.glb`,
-  obs_arch:       `${BASE}runner/obs-arch.glb`,
-  obs_platform:   `${BASE}runner/obs-platform.glb`,
-  gummy_bear:     `${BASE}runner/gummy-bear.glb`,
-  potion:         `${BASE}runner/potion.glb`,
-  candy_house:    `${BASE}runner/candy-house.glb`,
+// 14 COMPLETELY INDEPENDENT ASSET MANIFESTS — ZERO SHARED .GLB ACROSS ANY TWO GAMES!
+export const GAME_MANIFESTS = {
+  hub: {
+    hilltop_island: `${B}hub/hilltop_island.glb`,
+    windmill:       `${B}hub/windmill.glb`,
+    camphor_tree:   `${B}hub/camphor_tree.glb`,
+    meadow_spirit:  `${B}hub/meadow_spirit.glb`,
+    explorer_kid:   `${B}hub/explorer_kid.glb`,
+    little_fox:     `${B}hub/little_fox.glb`,
+  },
+  shapes: {
+    shrine_altar:   `${B}game_shapes/shrine_altar.glb`,
+    stone_guardian: `${B}game_shapes/stone_guardian.glb`,
+    rune_circle:    `${B}game_shapes/rune_circle.glb`,
+    rune_square:    `${B}game_shapes/rune_square.glb`,
+    rune_triangle:  `${B}game_shapes/rune_triangle.glb`,
+    rune_star:      `${B}game_shapes/rune_star.glb`,
+    rune_heart:     `${B}game_shapes/rune_heart.glb`,
+    rune_moon:      `${B}game_shapes/rune_moon.glb`,
+  },
+  sizes: {
+    bamboo_clearing:`${B}game_sizes/bamboo_clearing.glb`,
+    kodama_spirit:  `${B}game_sizes/kodama_spirit.glb`,
+    acorn_gnome:    `${B}game_sizes/acorn_gnome.glb`,
+    river_lantern:  `${B}game_sizes/river_lantern.glb`,
+    moss_pedestal:  `${B}game_sizes/moss_pedestal.glb`,
+  },
+  colors: {
+    sea_station:    `${B}game_colors/sea_station.glb`,
+    sea_loco:       `${B}game_colors/sea_loco.glb`,
+    sea_coach:      `${B}game_colors/sea_coach.glb`,
+    traveler_sprite:`${B}game_colors/traveler_sprite.glb`,
+    sea_buoy:       `${B}game_colors/sea_buoy.glb`,
+  },
+  shadows: {
+    shadow_theater: `${B}game_shadows/shadow_theater.glb`,
+    forest_totoro:  `${B}game_shadows/forest_totoro.glb`,
+    witch_cat:      `${B}game_shadows/witch_cat.glb`,
+    aviator_pig:    `${B}game_shadows/aviator_pig.glb`,
+    soot_sprite:    `${B}game_shadows/soot_sprite.glb`,
+    sky_dragon:     `${B}game_shadows/sky_dragon.glb`,
+  },
+  bubbles: {
+    sky_fountain:   `${B}game_bubbles/sky_fountain.glb`,
+    bubble_wand:    `${B}game_bubbles/bubble_wand.glb`,
+    paper_plane:    `${B}game_bubbles/paper_plane.glb`,
+    mini_airship:   `${B}game_bubbles/mini_airship.glb`,
+    dandelion_seed: `${B}game_bubbles/dandelion_seed.glb`,
+  },
+  peekaboo: {
+    woodland_yard:  `${B}game_peekaboo/woodland_yard.glb`,
+    hide_hollow:    `${B}game_peekaboo/hide_hollow.glb`,
+    hide_mailbox:   `${B}game_peekaboo/hide_mailbox.glb`,
+    hide_hydrangea: `${B}game_peekaboo/hide_hydrangea.glb`,
+    hide_basket:    `${B}game_peekaboo/hide_basket.glb`,
+    hide_toadstool: `${B}game_peekaboo/hide_toadstool.glb`,
+    hide_mill:      `${B}game_peekaboo/hide_mill.glb`,
+    critter_squirrel:`${B}game_peekaboo/critter_squirrel.glb`,
+    critter_fox:    `${B}game_peekaboo/critter_fox.glb`,
+    critter_owl:    `${B}game_peekaboo/critter_owl.glb`,
+    critter_hedgehog:`${B}game_peekaboo/critter_hedgehog.glb`,
+    critter_deer:   `${B}game_peekaboo/critter_deer.glb`,
+    critter_frogking:`${B}game_peekaboo/critter_frogking.glb`,
+  },
+  fireworks: {
+    harbor_town:    `${B}game_fireworks/harbor_town.glb`,
+    night_airship:  `${B}game_fireworks/night_airship.glb`,
+    crescent_moon:  `${B}game_fireworks/crescent_moon.glb`,
+    sky_lantern:    `${B}game_fireworks/sky_lantern.glb`,
+    fw_burst:       `${B}game_fireworks/fw_burst.glb`,
+  },
+  xylophone: {
+    stream_stage:   `${B}game_xylophone/stream_stage.glb`,
+    bamboo_key:     `${B}game_xylophone/bamboo_key.glb`,
+    wood_hammer:    `${B}game_xylophone/wood_hammer.glb`,
+    songbird:       `${B}game_xylophone/songbird.glb`,
+    chime_note:     `${B}game_xylophone/chime_note.glb`,
+  },
+  feedbear: {
+    bakery_counter: `${B}game_feedbear/bakery_counter.glb`,
+    baker_bear:     `${B}game_feedbear/baker_bear.glb`,
+    dish_toast:     `${B}game_feedbear/dish_toast.glb`,
+    dish_pudding:   `${B}game_feedbear/dish_pudding.glb`,
+    dish_shortcake: `${B}game_feedbear/dish_shortcake.glb`,
+    dish_dorayaki:  `${B}game_feedbear/dish_dorayaki.glb`,
+    dish_croissant: `${B}game_feedbear/dish_croissant.glb`,
+    dish_onigiri:   `${B}game_feedbear/dish_onigiri.glb`,
+  },
+  blocks: {
+    sky_citadel_base:`${B}game_blocks/sky_citadel_base.glb`,
+    bldg_cottage:   `${B}game_blocks/bldg_cottage.glb`,
+    bldg_windmill:  `${B}game_blocks/bldg_windmill.glb`,
+    bldg_belltower: `${B}game_blocks/bldg_belltower.glb`,
+    bldg_bridge:    `${B}game_blocks/bldg_bridge.glb`,
+    bldg_camphor:   `${B}game_blocks/bldg_camphor.glb`,
+    bldg_crystal:   `${B}game_blocks/bldg_crystal.glb`,
+  },
+  memory: {
+    library_desk:   `${B}game_memory/library_desk.glb`,
+    grimoire_card:  `${B}game_memory/grimoire_card.glb`,
+  },
+  driver: {
+    coastal_island: `${B}game_driver/coastal_island.glb`,
+    vintage_roadster:`${B}game_driver/vintage_roadster.glb`,
+    coastal_lighthouse:`${B}game_driver/coastal_lighthouse.glb`,
+    stone_ramp:     `${B}game_driver/stone_ramp.glb`,
+    sea_pine:       `${B}game_driver/sea_pine.glb`,
+    star_shell:     `${B}game_driver/star_shell.glb`,
+  },
+  runner: {
+    witch_broom:    `${B}game_runner/witch_broom.glb`,
+    sky_cloud_obs:  `${B}game_runner/sky_cloud_obs.glb`,
+    clock_tower_obs:`${B}game_runner/clock_tower_obs.glb`,
+    balloon_arch_obs:`${B}game_runner/balloon_arch_obs.glb`,
+    cloud_deck_obs: `${B}game_runner/cloud_deck_obs.glb`,
+    konpeito_star:  `${B}game_runner/konpeito_star.glb`,
+    magic_flask:    `${B}game_runner/magic_flask.glb`,
+    town_house_bg:  `${B}game_runner/town_house_bg.glb`,
+  },
 };
 
-export const GAME_MODEL_GROUPS = {
-  hub:       ["hub_island", "bear", "bunny", "cat", "duck", "sun", "barn", "mushroom", "tree", "env_cloud", "tree_round", "flower", "charm_star", "charm_heart"],
-  shapes:    ["shape_circle", "shape_square", "shape_triangle", "shape_star", "shape_heart", "shape_moon", "env_cloud", "charm_star", "charm_heart"],
-  sizes:     ["bear", "strawberry", "duck", "bunny", "cat", "apple", "pedestal", "charm_star", "charm_heart"],
-  colors:    ["tram_loco", "tram_wagon", "viaduct_arch", "env_cloud", "apple", "strawberry", "duck", "banana", "sun", "frog", "tree", "bunny", "cupcake", "cat", "dog"],
-  shadows:   ["cat", "dog", "frog", "duck", "bunny", "bear", "strawberry", "banana", "watermelon", "cupcake", "pedestal"],
-  bubbles:   ["charm_star", "charm_heart", "charm_flower", "tree_round", "env_cloud"],
-  peekaboo:  ["barn", "gift", "bush", "cloud", "tree", "mushroom", "cat", "dog", "frog", "bear", "duck", "bunny", "env_cloud"],
-  fireworks: ["moon", "charm_star", "charm_heart", "charm_flower", "gem_crystal"],
-  xylophone: ["xylo_bar", "xylo_mallet", "music_note", "charm_star"],
-  feedbear:  ["bear", "strawberry", "apple", "banana", "watermelon", "cupcake", "cookie", "honey_jar", "charm_heart"],
-  blocks:    ["blocks_island", "block_cube", "block_roof", "block_tower", "block_arch", "block_star", "tree_pine", "env_cloud"],
-  memory:    ["memory_card", "charm_star", "env_cloud"],
-  driver:    ["rainbow_car", "driver_barn", "boost_ramp", "charm_star", "tree_round", "tree_pine", "env_cloud"],
-  runner:    ["gingerbread", "obs_cane", "obs_cake", "obs_arch", "obs_platform", "gummy_bear", "potion", "candy_house", "tree_round", "env_cloud", "charm_star"],
-};
+const TYPE_COMP = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
+const COMP_SIZE = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 2. Binary glTF 2.0 (.glb) Spec Parser
-// ─────────────────────────────────────────────────────────────────────────────
-const TYPE_COMPONENTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
-const COMP_BYTES = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
-
-function readAccessor(gltf, binView, accessorIdx) {
-  const acc = gltf.accessors[accessorIdx];
+function readAccessor(gltf, binView, idx) {
+  const acc = gltf.accessors[idx];
   const bv = gltf.bufferViews[acc.bufferView];
-  const compCount = TYPE_COMPONENTS[acc.type];
-  const compSize = COMP_BYTES[acc.componentType];
-  const elemSize = compCount * compSize;
-  const stride = bv.byteStride || elemSize;
-  const baseOffset = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+  const cc = TYPE_COMP[acc.type];
+  const cs = COMP_SIZE[acc.componentType];
+  const es = cc * cs;
+  const stride = bv.byteStride || es;
+  const base = (bv.byteOffset || 0) + (acc.byteOffset || 0);
   const count = acc.count;
-  const normalized = !!acc.normalized;
+  const total = count * cc;
 
-  const total = count * compCount;
-
-  // Fast path: tightly packed Float32 or Uint16/Uint32
-  if (stride === elemSize && !normalized) {
-    const absOff = binView.byteOffset + baseOffset;
-    if (acc.componentType === 5126 && absOff % 4 === 0) {
-      return { array: new Float32Array(binView.buffer.slice(absOff, absOff + total * 4)), itemSize: compCount, acc };
-    }
-    if (acc.componentType === 5123 && absOff % 2 === 0) {
-      return { array: new Uint16Array(binView.buffer.slice(absOff, absOff + total * 2)), itemSize: compCount, acc };
-    }
-    if (acc.componentType === 5125 && absOff % 4 === 0) {
-      return { array: new Uint32Array(binView.buffer.slice(absOff, absOff + total * 4)), itemSize: compCount, acc };
-    }
+  if (stride === es && !acc.normalized) {
+    const abs = binView.byteOffset + base;
+    if (acc.componentType === 5126 && abs % 4 === 0) return new Float32Array(binView.buffer.slice(abs, abs + total * 4));
+    if (acc.componentType === 5123 && abs % 2 === 0) return new Uint16Array(binView.buffer.slice(abs, abs + total * 2));
+    if (acc.componentType === 5125 && abs % 4 === 0) return new Uint32Array(binView.buffer.slice(abs, abs + total * 4));
   }
 
-  // General strided / normalized / integer conversion path
-  const isFloatOut = acc.componentType === 5126 || normalized;
-  const out = isFloatOut
-    ? new Float32Array(total)
-    : acc.componentType === 5125
-      ? new Uint32Array(total)
-      : new Uint16Array(total);
-
-  let scale = 1.0;
-  if (normalized) {
-    if (acc.componentType === 5121) scale = 1 / 255;
-    else if (acc.componentType === 5123) scale = 1 / 65535;
-    else if (acc.componentType === 5120) scale = 1 / 127;
-    else if (acc.componentType === 5122) scale = 1 / 32767;
-  }
-
+  const out = acc.componentType === 5126 || acc.normalized ? new Float32Array(total) : acc.componentType === 5125 ? new Uint32Array(total) : new Uint16Array(total);
+  const scale = acc.normalized ? (acc.componentType === 5121 ? 1 / 255 : acc.componentType === 5123 ? 1 / 65535 : 1) : 1;
   for (let i = 0; i < count; i++) {
-    const rowOff = baseOffset + i * stride;
-    for (let c = 0; c < compCount; c++) {
-      const off = rowOff + c * compSize;
+    const row = base + i * stride;
+    for (let c = 0; c < cc; c++) {
+      const off = row + c * cs;
       let v = 0;
-      switch (acc.componentType) {
-        case 5126: v = binView.getFloat32(off, true); break;
-        case 5123: v = binView.getUint16(off, true); break;
-        case 5125: v = binView.getUint32(off, true); break;
-        case 5121: v = binView.getUint8(off); break;
-        case 5120: v = binView.getInt8(off); break;
-        case 5122: v = binView.getInt16(off, true); break;
-      }
-      if (normalized) {
-        v = Math.max(acc.componentType === 5120 || acc.componentType === 5122 ? -1 : 0, v * scale);
-      }
-      out[i * compCount + c] = v;
+      if (acc.componentType === 5126) v = binView.getFloat32(off, true);
+      else if (acc.componentType === 5123) v = binView.getUint16(off, true);
+      else if (acc.componentType === 5125) v = binView.getUint32(off, true);
+      else if (acc.componentType === 5121) v = binView.getUint8(off);
+      out[i * cc + c] = acc.normalized ? v * scale : v;
     }
   }
-  return { array: out, itemSize: compCount, acc };
+  return out;
 }
 
-function linearToHex(r, g, b) {
-  const toSrgb = (c) => {
-    c = Math.max(0, Math.min(1, c));
-    return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
-  };
-  const R = Math.round(toSrgb(r) * 255) & 255;
-  const G = Math.round(toSrgb(g) * 255) & 255;
-  const B = Math.round(toSrgb(b) * 255) & 255;
-  return (R << 16) | (G << 8) | B;
-}
-
-function parseGLBBuffer(arrayBuffer) {
-  const T = getAAAThree();
-  if (!T || !T.BufferGeometry || !T.BufferAttribute) {
-    throw new Error("Three.js BufferGeometry/BufferAttribute not initialized in getAAAThree()");
+function parseGLB(buf) {
+  const T = getGhibliThree();
+  const dv = new DataView(buf);
+  if (buf.byteLength < 20 || dv.getUint32(0, true) !== 0x46546c67 || dv.getUint32(4, true) !== 2) {
+    throw new Error("Invalid GLB binary");
   }
-
-  const dv = new DataView(arrayBuffer);
-  if (arrayBuffer.byteLength < 20) throw new Error("GLB buffer too short");
-  const magic = dv.getUint32(0, true);
-  const version = dv.getUint32(4, true);
-  if (magic !== 0x46546c67 || version !== 2) {
-    throw new Error("Invalid glTF 2.0 binary header");
+  let off = 12, gltf = null, binView = null;
+  while (off + 8 <= buf.byteLength) {
+    const len = dv.getUint32(off, true);
+    const type = dv.getUint32(off + 4, true);
+    off += 8;
+    if (type === 0x4e4f534a) gltf = JSON.parse(new TextDecoder("utf-8").decode(new Uint8Array(buf, off, len)));
+    else if (type === 0x004e4942) binView = new DataView(buf, off, len);
+    off += len;
   }
+  if (!gltf || !binView) throw new Error("Incomplete GLB chunks");
 
-  let offset = 12;
-  let gltf = null;
-  let binView = null;
-
-  while (offset + 8 <= arrayBuffer.byteLength) {
-    const chunkLen = dv.getUint32(offset, true);
-    const chunkType = dv.getUint32(offset + 4, true);
-    offset += 8;
-    if (chunkType === 0x4e4f534a) {
-      const jsonBytes = new Uint8Array(arrayBuffer, offset, chunkLen);
-      gltf = JSON.parse(new TextDecoder("utf-8").decode(jsonBytes));
-    } else if (chunkType === 0x004e4942) {
-      binView = new DataView(arrayBuffer, offset, chunkLen);
-    }
-    offset += chunkLen;
-  }
-
-  if (!gltf || !binView) throw new Error("Missing JSON or BIN chunk in GLB");
-
-  // Pre-build cached material specs (instantiated cleanly per model or cloned on tint!)
   const matSpecs = (gltf.materials || []).map((m) => {
     const ex = m.extras || {};
-    const pbr = m.pbrMetallicRoughness || {};
-    const bcf = pbr.baseColorFactor || [0.9, 0.9, 0.9, 1.0];
-    const hex = typeof ex.hexColor === "number" ? ex.hexColor : linearToHex(bcf[0], bcf[1], bcf[2]);
-    const opacity = typeof ex.opacity === "number" ? ex.opacity : bcf[3] ?? 1.0;
     return {
       name: m.name || "",
-      hex,
-      surface: ex.surface || ((pbr.metallicFactor ?? 0) > 0.5 ? "metal" : "vinyl"),
-      roughness: ex.roughness,
-      clearcoat: ex.clearcoat,
-      sheen: ex.sheen,
-      sss: ex.sss,
-      glow: ex.glow ?? 0.0,
-      rawColor: !!ex.rawColor,
-      opacity,
-      doubleSide: !!(ex.doubleSide || m.doubleSided),
+      surface: ex.surface || "cel",
+      hex: typeof ex.hexColor === "number" ? ex.hexColor : 0xEFE8D8,
+      shadowHex: typeof ex.shadowHex === "number" ? ex.shadowHex : undefined,
+      hiHex: typeof ex.hiHex === "number" ? ex.hiHex : undefined,
+      rim: typeof ex.rim === "number" ? ex.rim : 0.34,
+      spec: typeof ex.spec === "number" ? ex.spec : 0.16,
+      glow: typeof ex.glow === "number" ? ex.glow : 0.0,
+      opacity: typeof ex.opacity === "number" ? ex.opacity : 1.0,
+      doubleSide: !!ex.doubleSide,
       tintSlot: ex.tintSlot || null,
-      emissiveHex: typeof ex.emissiveHex === "number" ? ex.emissiveHex : undefined,
     };
   });
 
-  // Pre-build persistent BufferGeometries (keepAlive = true -> never disposed on scene unmount!)
-  const meshPrimitives = (gltf.meshes || []).map((meshDef) => {
-    return (meshDef.primitives || []).map((prim) => {
+  const meshPrimitives = (gltf.meshes || []).map((md) =>
+    (md.primitives || []).map((pr) => {
       const geo = new T.BufferGeometry();
-      const attrs = prim.attributes || {};
-
-      if (attrs.POSITION !== undefined) {
-        const pos = readAccessor(gltf, binView, attrs.POSITION);
-        geo.setAttribute("position", new T.BufferAttribute(pos.array, 3));
-      }
-      if (attrs.NORMAL !== undefined) {
-        const norm = readAccessor(gltf, binView, attrs.NORMAL);
-        geo.setAttribute("normal", new T.BufferAttribute(norm.array, 3));
-      }
-      if (attrs.TEXCOORD_0 !== undefined) {
-        const uv = readAccessor(gltf, binView, attrs.TEXCOORD_0);
-        geo.setAttribute("uv", new T.BufferAttribute(uv.array, 2));
-      }
-      let hasVCol = false;
-      if (attrs.COLOR_0 !== undefined) {
-        const col = readAccessor(gltf, binView, attrs.COLOR_0);
-        // Convert VEC4 vertex color to clean RGB Float32Array so Three.js always uses USE_COLOR (vec3)
-        if (col.itemSize === 4) {
-          const nVerts = col.array.length / 4;
-          const rgb = new Float32Array(nVerts * 3);
-          for (let i = 0; i < nVerts; i++) {
-            rgb[i * 3] = col.array[i * 4];
-            rgb[i * 3 + 1] = col.array[i * 4 + 1];
-            rgb[i * 3 + 2] = col.array[i * 4 + 2];
-          }
-          geo.setAttribute("color", new T.BufferAttribute(rgb, 3));
-        } else {
-          geo.setAttribute("color", new T.BufferAttribute(col.array, 3));
-        }
-        hasVCol = true;
-      }
-      if (prim.indices !== undefined) {
-        const idx = readAccessor(gltf, binView, prim.indices);
-        geo.setIndex(new T.BufferAttribute(idx.array, 1));
-      }
-      if (!attrs.NORMAL) {
-        geo.computeVertexNormals();
-      }
+      if (pr.attributes.POSITION !== undefined) geo.setAttribute("position", new T.BufferAttribute(readAccessor(gltf, binView, pr.attributes.POSITION), 3));
+      if (pr.attributes.NORMAL !== undefined) geo.setAttribute("normal", new T.BufferAttribute(readAccessor(gltf, binView, pr.attributes.NORMAL), 3));
+      if (pr.indices !== undefined) geo.setIndex(new T.BufferAttribute(readAccessor(gltf, binView, pr.indices), 1));
+      if (pr.attributes.NORMAL === undefined) geo.computeVertexNormals();
       geo.computeBoundingSphere();
       geo.computeBoundingBox();
       geo.userData.keepAlive = true;
-
-      return {
-        geometry: geo,
-        materialIndex: prim.material !== undefined ? prim.material : -1,
-        hasVCol,
-      };
-    });
-  });
+      return { geometry: geo, materialIndex: pr.material !== undefined ? pr.material : -1 };
+    })
+  );
 
   return { gltf, matSpecs, meshPrimitives };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 3. Persistent Cache, Preloader & Node-Hierarchy Instantiator
-// ─────────────────────────────────────────────────────────────────────────────
-const parsedCache = new Map();     // id -> parsed template | null (failed/missing)
-const inflightCache = new Map();   // id -> Promise<parsed | null>
-const sharedMatCache = new Map();  // key -> keepAlive ShaderMaterial
+const cache = new Map();       // "gameKey/assetId" -> parsed
+const inflight = new Map();
+const matPool = new Map();
 
-function getMaterialForSpec(spec, hasVCol, { tintColor = null, tintSecondary = null, surfaceOverride = null, cloneMaterials = false } = {}) {
-  const T = getAAAThree();
-  let hex = spec ? spec.hex : 0xeeeeee;
-  let rawColor = spec ? spec.rawColor : false;
-
-  if (spec && spec.tintSlot === "primary" && tintColor !== null && tintColor !== undefined) {
-    hex = tintColor;
-    rawColor = false;
-  } else if (spec && spec.tintSlot === "accent" && tintSecondary !== null && tintSecondary !== undefined) {
-    hex = tintSecondary;
-    rawColor = false;
+function buildMat(spec, { tintColor = null, tintSecondary = null, silhouetteColor = null, cloneMaterials = false } = {}) {
+  if (silhouetteColor !== null && silhouetteColor !== undefined) {
+    if (spec && spec.surface === "ink") return createGhibliInkMaterial(silhouetteColor, 0.96);
+    const sm = createGhibliCelMaterial(silhouetteColor, { surface: "silhouette", opacity: 0.96 });
+    return sm;
   }
 
-  const surface = surfaceOverride || (spec ? spec.surface : "vinyl");
+  if (spec && spec.surface === "ink") {
+    const k = `ink_${spec.hex}_${spec.opacity}`;
+    if (!cloneMaterials && matPool.has(k)) return matPool.get(k);
+    const m = createGhibliInkMaterial(spec.hex, spec.opacity);
+    if (!cloneMaterials) { m.userData.keepAlive = true; matPool.set(k, m); }
+    return m;
+  }
+
+  let hex = spec ? spec.hex : 0xEFE8D8;
+  let shadowHex = spec?.shadowHex;
+  let hiHex = spec?.hiHex;
+
+  if (spec?.tintSlot === "primary" && tintColor !== null && tintColor !== undefined) {
+    hex = tintColor;
+    shadowHex = undefined;
+    hiHex = undefined;
+  } else if (spec?.tintSlot === "accent" && tintSecondary !== null && tintSecondary !== undefined) {
+    hex = tintSecondary;
+    shadowHex = undefined;
+    hiHex = undefined;
+  }
+
   const opts = {
-    surface,
-    roughness: spec?.roughness,
-    clearcoat: spec?.clearcoat,
-    sheen: spec?.sheen,
-    sss: spec?.sss,
+    surface: spec?.surface || "cel",
+    shadowHex,
+    hiHex,
+    rim: spec?.rim ?? 0.34,
+    spec: spec?.spec ?? 0.16,
     glow: spec?.glow ?? 0.0,
-    rawColor,
     opacity: spec?.opacity ?? 1.0,
-    side: spec?.doubleSide ? T.DoubleSide : T.FrontSide,
-    vertexColors: !!hasVCol,
-    emissive: spec?.emissiveHex,
+    doubleSide: !!spec?.doubleSide,
   };
 
   if (cloneMaterials) {
-    const m = createAAAMaterial(hex, opts);
+    const m = createGhibliCelMaterial(hex, opts);
     if (spec?.tintSlot) m.userData.tintSlot = spec.tintSlot;
     return m;
   }
 
-  const cacheKey = `${hex}_${surface}_${hasVCol ? 1 : 0}_${opts.opacity}_${opts.glow}_${opts.roughness ?? "d"}_${opts.clearcoat ?? "d"}_${opts.sheen ?? "d"}_${opts.doubleSide ? 1 : 0}_${rawColor ? 1 : 0}_${opts.emissive ?? "n"}`;
-  let mat = sharedMatCache.get(cacheKey);
-  if (!mat) {
-    mat = createAAAMaterial(hex, opts);
-    mat.userData.keepAlive = true;
-    if (spec?.tintSlot) mat.userData.tintSlot = spec.tintSlot;
-    sharedMatCache.set(cacheKey, mat);
+  const key = `${hex}_${opts.surface}_${shadowHex ?? "a"}_${hiHex ?? "a"}_${opts.glow}_${opts.opacity}_${opts.doubleSide ? 1 : 0}`;
+  let m = matPool.get(key);
+  if (!m) {
+    m = createGhibliCelMaterial(hex, opts);
+    m.userData.keepAlive = true;
+    if (spec?.tintSlot) m.userData.tintSlot = spec.tintSlot;
+    matPool.set(key, m);
   }
-  return mat;
+  return m;
 }
 
-export function loadGLB(id, customUrl = null) {
-  if (parsedCache.has(id)) return Promise.resolve(parsedCache.get(id));
-  if (inflightCache.has(id)) return inflightCache.get(id);
-
-  const url = customUrl || MODEL_MANIFEST[id];
+export function loadSceneGLB(gameKey, assetId) {
+  const fullKey = `${gameKey}/${assetId}`;
+  if (cache.has(fullKey)) return Promise.resolve(cache.get(fullKey));
+  if (inflight.has(fullKey)) return inflight.get(fullKey);
+  const url = GAME_MANIFESTS[gameKey]?.[assetId];
   if (!url) return Promise.resolve(null);
 
   const p = fetch(url)
-    .then((res) => {
-      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-      return res.arrayBuffer();
-    })
-    .then((buf) => {
-      const parsed = parseGLBBuffer(buf);
-      parsedCache.set(id, parsed);
-      inflightCache.delete(id);
-      return parsed;
-    })
-    .catch(() => {
-      // Quietly cache null only for non-network permanent 404? Better: delete inflight so retry is possible
-      inflightCache.delete(id);
-      return null;
-    });
+    .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`); return r.arrayBuffer(); })
+    .then((b) => { const parsed = parseGLB(b); cache.set(fullKey, parsed); inflight.delete(fullKey); return parsed; })
+    .catch((err) => { console.warn("[GhibliGLB]", fullKey, err.message); inflight.delete(fullKey); return null; });
 
-  inflightCache.set(id, p);
+  inflight.set(fullKey, p);
   return p;
 }
 
-export function preloadGLBs(ids = [], timeoutMs = 2600) {
-  const unique = [...new Set(ids)].filter((id) => MODEL_MANIFEST[id] && !parsedCache.has(id));
-  if (unique.length === 0) return Promise.resolve();
-  const all = Promise.all(unique.map((id) => loadGLB(id)));
-  if (!timeoutMs || timeoutMs <= 0) return all;
-  return Promise.race([
-    all,
-    new Promise((resolve) => setTimeout(resolve, timeoutMs)),
-  ]);
+export function preloadGameGLBs(gameKey, timeoutMs = 4500) {
+  const manifest = GAME_MANIFESTS[gameKey];
+  if (!manifest) return Promise.resolve();
+  const ids = Object.keys(manifest).filter((id) => !cache.has(`${gameKey}/${id}`));
+  if (ids.length === 0) return Promise.resolve();
+  const all = Promise.all(ids.map((id) => loadSceneGLB(gameKey, id)));
+  return timeoutMs > 0 ? Promise.race([all, new Promise((res) => setTimeout(res, timeoutMs))]) : all;
 }
 
-export function preloadGameGLBs(gameKey, timeoutMs = 2600) {
-  const list = GAME_MODEL_GROUPS[gameKey];
-  if (!list || list.length === 0) return Promise.resolve();
-  return preloadGLBs(list, timeoutMs);
-}
-
-export function hasGLB(id) {
-  return !!parsedCache.get(id);
-}
-
-/**
- * Instantiate a cached Stylized Low-Poly .glb as a Three.js Group with named pivot lookup!
- * Returns `{ root, parts }` or `null` if model is not loaded yet.
- */
-export function instantiateGLB(
-  id,
-  { scale = 1, tintColor = null, tintSecondary = null, surfaceOverride = null, cloneMaterials = false } = {}
-) {
-  const parsed = parsedCache.get(id);
+export function instantiateSceneGLB(gameKey, assetId, opts = {}) {
+  const parsed = cache.get(`${gameKey}/${assetId}`);
   if (!parsed) return null;
 
-  const T = getAAAThree();
+  const T = getGhibliThree();
   const { gltf, matSpecs, meshPrimitives } = parsed;
   const parts = {};
   const nodes = gltf.nodes || [];
 
-  function buildNode(nodeIdx) {
-    const def = nodes[nodeIdx];
+  function buildNode(idx) {
+    const def = nodes[idx];
     const hasMesh = def.mesh !== undefined;
     const prims = hasMesh ? meshPrimitives[def.mesh] : null;
-
     let obj;
     if (hasMesh && prims && prims.length === 1 && (!def.children || def.children.length === 0)) {
       const pr = prims[0];
       const spec = pr.materialIndex >= 0 ? matSpecs[pr.materialIndex] : null;
-      const mat = getMaterialForSpec(spec, pr.hasVCol, { tintColor, tintSecondary, surfaceOverride, cloneMaterials });
-      obj = new T.Mesh(pr.geometry, mat);
+      obj = new T.Mesh(pr.geometry, buildMat(spec, opts));
     } else {
       obj = new T.Group();
       if (hasMesh && prims) {
         for (const pr of prims) {
           const spec = pr.materialIndex >= 0 ? matSpecs[pr.materialIndex] : null;
-          const mat = getMaterialForSpec(spec, pr.hasVCol, { tintColor, tintSecondary, surfaceOverride, cloneMaterials });
-          const m = new T.Mesh(pr.geometry, mat);
-          obj.add(m);
+          obj.add(new T.Mesh(pr.geometry, buildMat(spec, opts)));
         }
       }
     }
-
     if (def.name) {
       obj.name = def.name;
-      // Store clean name (strip Blender duplicate suffix if ever present)
       parts[def.name] = obj;
     }
-    if (def.extras) {
-      obj.userData.extras = def.extras;
-    }
-
     if (def.matrix && def.matrix.length === 16 && T.Matrix4) {
-      const m4 = new T.Matrix4().fromArray(def.matrix);
-      m4.decompose(obj.position, obj.quaternion, obj.scale);
+      new T.Matrix4().fromArray(def.matrix).decompose(obj.position, obj.quaternion, obj.scale);
     } else {
       if (def.translation) obj.position.set(def.translation[0], def.translation[1], def.translation[2]);
       if (def.rotation) obj.quaternion.set(def.rotation[0], def.rotation[1], def.rotation[2], def.rotation[3]);
       if (def.scale) obj.scale.set(def.scale[0], def.scale[1], def.scale[2]);
     }
-
     if (def.children) {
-      for (const childIdx of def.children) {
-        obj.add(buildNode(childIdx));
-      }
+      for (const ch of def.children) obj.add(buildNode(ch));
     }
     return obj;
   }
 
   const root = new T.Group();
-  root.name = `glb_${id}`;
-  const sceneDef = (gltf.scenes && gltf.scenes[gltf.scene ?? 0]) || { nodes: [] };
-  for (const nIdx of sceneDef.nodes || []) {
-    root.add(buildNode(nIdx));
-  }
+  root.name = `ghibli_${gameKey}_${assetId}`;
+  const sc = (gltf.scenes && gltf.scenes[gltf.scene ?? 0]) || { nodes: [] };
+  for (const n of sc.nodes || []) root.add(buildNode(n));
 
-  if (scale !== 1) {
-    if (Array.isArray(scale)) root.scale.set(scale[0], scale[1], scale[2]);
-    else root.scale.setScalar(scale);
+  if (opts.scale !== undefined && opts.scale !== 1) {
+    if (Array.isArray(opts.scale)) root.scale.set(opts.scale[0], opts.scale[1], opts.scale[2]);
+    else root.scale.setScalar(opts.scale);
   }
-
-  root.userData.glbId = id;
   root.userData.parts = parts;
   return { root, parts };
 }
 
-export function disposeGLBCache() {
-  for (const parsed of parsedCache.values()) {
-    if (!parsed) continue;
-    for (const prims of parsed.meshPrimitives) {
-      for (const pr of prims) {
-        try { pr.geometry.dispose(); } catch {}
-      }
+export function extractGhibliEyes(parts) {
+  const eyes = [];
+  for (const tag of ["L", "R"]) {
+    const openWrap = parts[`OpenEye${tag}`];
+    const happyWrap = parts[`HappyEye${tag}`];
+    const lidPivot = parts[`Lid${tag}`];
+    if (openWrap && happyWrap && lidPivot) {
+      happyWrap.visible = false;
+      eyes.push({ openWrap, happyWrap, lidPivot });
     }
   }
-  parsedCache.clear();
-  for (const mat of sharedMatCache.values()) {
-    try { mat.dispose(); } catch {}
+  return eyes;
+}
+
+export function disposeGLBCache() {
+  for (const p of cache.values()) {
+    if (!p) continue;
+    for (const prims of p.meshPrimitives) {
+      for (const pr of prims) { try { pr.geometry.dispose(); } catch {} }
+    }
   }
-  sharedMatCache.clear();
+  cache.clear();
+  for (const m of matPool.values()) { try { m.dispose(); } catch {} }
+  matPool.clear();
 }
