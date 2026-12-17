@@ -14,6 +14,8 @@ import {
   createAAABubbleMaterial,
   getSharedGeo,
 } from "./aaa-pbr.js";
+import { instantiateGLB } from "./glb-loader.js";
+import { createGLBAnimal, createGLBFood, createGLBSpot, createGLBSun, createGLBMoon } from "./glb-rigs.js";
 
 const activeRigs = new Set();
 let animTime = 0;
@@ -259,6 +261,8 @@ function createRigHandle(root, bodyPivot, parts, animateFn) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function createBear3D(scale = 1) {
+  const _glb = createGLBAnimal("bear", scale, createRigHandle);
+  if (_glb) return _glb;
   const T = getAAAThree();
   const root = new T.Group();
   const body = new T.Group();
@@ -441,6 +445,8 @@ export function createBear3D(scale = 1) {
 }
 
 export function createCat3D(scale = 1) {
+  const _glb = createGLBAnimal("cat", scale, createRigHandle);
+  if (_glb) return _glb;
   const T = getAAAThree();
   const root = new T.Group();
   const body = new T.Group();
@@ -575,6 +581,8 @@ export function createCat3D(scale = 1) {
 }
 
 export function createDog3D(scale = 1) {
+  const _glb = createGLBAnimal("dog", scale, createRigHandle);
+  if (_glb) return _glb;
   const T = getAAAThree();
   const root = new T.Group();
   const body = new T.Group();
@@ -692,6 +700,8 @@ export function createDog3D(scale = 1) {
 }
 
 export function createBunny3D(scale = 1) {
+  const _glb = createGLBAnimal("bunny", scale, createRigHandle);
+  if (_glb) return _glb;
   const T = getAAAThree();
   const root = new T.Group();
   const body = new T.Group();
@@ -800,6 +810,8 @@ export function createBunny3D(scale = 1) {
 }
 
 export function createDuck3D(scale = 1) {
+  const _glb = createGLBAnimal("duck", scale, createRigHandle);
+  if (_glb) return _glb;
   const T = getAAAThree();
   const root = new T.Group();
   const body = new T.Group();
@@ -906,6 +918,8 @@ export function createDuck3D(scale = 1) {
 }
 
 export function createFrog3D(scale = 1) {
+  const _glb = createGLBAnimal("frog", scale, createRigHandle);
+  if (_glb) return _glb;
   const T = getAAAThree();
   const root = new T.Group();
   const body = new T.Group();
@@ -1014,6 +1028,8 @@ export function createFrog3D(scale = 1) {
 // 4. SIX FULL SCULPTED 3D GOURMET TOY FOODS (Glossy Pixar Vinyl & Glaze!)
 // ─────────────────────────────────────────────────────────────────────────────
 export function createFood3D(id, scale = 1) {
+  const _glb = createGLBFood(id, scale, createRigHandle);
+  if (_glb) return _glb;
   const T = getAAAThree();
   const root = new T.Group();
   const body = new T.Group();
@@ -1149,6 +1165,8 @@ export function createFood3D(id, scale = 1) {
 // 5. SIX REAL INTERACTIVE MECHANISM 3D HIDING SPOTS (Doors Swing, Lids Pop, Bushes Part!)
 // ─────────────────────────────────────────────────────────────────────────────
 export function createSpot3D(id, scale = 1) {
+  const _glb = createGLBSpot(id, scale, createRigHandle);
+  if (_glb) return _glb;
   const T = getAAAThree();
   const root = new T.Group();
   const body = new T.Group();
@@ -1325,6 +1343,8 @@ export function createSpot3D(id, scale = 1) {
 // 6. 3D SUN, 3D GLOWING CRESCENT MOON, 3D THIN-FILM BUBBLES & 3D SILHOUETTES
 // ─────────────────────────────────────────────────────────────────────────────
 export function createSun3D(scale = 1) {
+  const _glb = createGLBSun(scale, createRigHandle);
+  if (_glb) return _glb;
   const T = getAAAThree();
   const root = new T.Group();
   const body = new T.Group();
@@ -1369,6 +1389,8 @@ export function createSun3D(scale = 1) {
 }
 
 export function createMoon3D(scale = 1) {
+  const _glb = createGLBMoon(scale, createRigHandle);
+  if (_glb) return _glb;
   const T = getAAAThree();
   const root = new T.Group();
   const body = new T.Group();
@@ -1424,6 +1446,12 @@ export function createBubble3D(colorHex, radius = 0.75, charmKind = null) {
 
   // Real 3D Charm Floating Inside (Metallic Gold Star / Ruby Glossy Heart / 3D Blossom!)
   if (charmKind) {
+    const glbKey = charmKind === "star" ? "charm_star" : charmKind === "heart" ? "charm_heart" : "charm_flower";
+    const glbCharm = instantiateGLB(glbKey, { scale: radius * 1.15 });
+    if (glbCharm) {
+      body.add(glbCharm.root);
+      root.userData.charm = glbCharm.root;
+    } else {
     const charm = new T.Group();
     if (charmKind === "star") {
       addPart(charm, geoStar3D(), createAAAMaterial(0xffd54a, { surface: "metal", roughness: 0.14, glow: 0.22 }), { scale: radius * 1.18 });
@@ -1440,6 +1468,7 @@ export function createBubble3D(colorHex, radius = 0.75, charmKind = null) {
     }
     body.add(charm);
     root.userData.charm = charm;
+    }
   } else {
     // Adorable floating 3D eyes & cheeks inside smiling soap bubbles!
     const eyeMat = createAAAMaterial(0x3a241a, { surface: "gloss", rawColor: true });

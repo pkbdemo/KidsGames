@@ -25,6 +25,7 @@ import {
   spawnAAAEmote,
   findAAARig,
 } from "./aaa-characters.js";
+import { instantiateGLB } from "./glb-loader.js";
 
 const GAMES_2YO = [
   { key: "shapes", label: "形狀配對", accent: "#FF6B6B", lip: "#D44848", bg: "#FFF2F0", icon: "🧩" },
@@ -88,82 +89,75 @@ export function createAAAHubScene(ctx, deps) {
       this.islandRoot = new T.Group();
       this.scene.add(this.islandRoot);
 
-      // 1. Floating Pixar Emerald Toyland Island!
-      const earthMat = createAAAMaterial(0xc47e45, { surface: "wood" });
-      const grassMat = createAAAMaterial(0x52cc5e, { surface: "plush", sheen: 0.58 });
-      const hillMat = createAAAMaterial(0x6be068, { surface: "plush", sheen: 0.62 });
-      const pathMat = createAAAMaterial(0xffe9be, { surface: "vinyl", clearcoat: 0.35 });
-
-      const baseMesh = new T.Mesh(
-        getSharedGeo("hub_earth", () => new T.CylinderGeometry(5.6, 3.6, 1.8, 28)),
-        earthMat
-      );
-      baseMesh.position.set(0, -1.25, 0);
-      this.islandRoot.add(baseMesh);
-
-      const grassTop = new T.Mesh(
-        getSharedGeo("hub_grass", () => new T.CylinderGeometry(5.95, 5.7, 0.58, 28)),
-        grassMat
-      );
-      grassTop.position.set(0, -0.18, 0);
-      this.islandRoot.add(grassTop);
-
-      // Rolling sunlit meadow hills & cozy cream stepping path
-      [[-3.2, -0.15, -2.1, 2.3, 1.15, 2.0], [3.3, -0.15, -2.0, 2.4, 1.25, 2.0], [0, -0.25, -3.2, 2.8, 1.4, 2.2]].forEach(
-        ([x, y, z, sx, sy, sz]) => {
-          const m = new T.Mesh(getSharedGeo("hub_sph16", () => new T.SphereGeometry(1, 16, 12)), hillMat);
-          m.position.set(x, y, z);
-          m.scale.set(sx, sy, sz);
-          this.islandRoot.add(m);
-        }
-      );
-
-      const pathDisk = new T.Mesh(
-        getSharedGeo("hub_path", () => new T.CylinderGeometry(2.6, 2.75, 0.12, 24)),
-        pathMat
-      );
-      pathDisk.position.set(0, 0.11, 0.65);
-      this.islandRoot.add(pathDisk);
-
-      // 2. Vibrant Glossy 3D Rainbow Arch behind the island!
-      const rbColors = [0xff5964, 0xffa834, 0xffe04a, 0x4cd964, 0x45b8f5, 0xa874ff];
-      const rbGroup = new T.Group();
-      rbGroup.position.set(0, 0.2, -3.9);
-      rbColors.forEach((hex, i) => {
-        const r = 4.6 - i * 0.24;
-        const arch = new T.Mesh(
-          getSharedGeo(`rb_${i}`, () => new T.TorusGeometry(r, 0.13, 10, 32, Math.PI)),
-          createAAAMaterial(hex, { surface: "gloss", clearcoat: 0.92, glow: 0.14 })
+      // 1. Floating Stylized Low-Poly Toyland Island (with built-in Rainbow Arch, Stepping Stones & Picket Fences!)
+      const glbIsland = instantiateGLB("hub_island", { scale: 1.0 });
+      if (glbIsland) {
+        glbIsland.root.position.set(0, 0.10, -0.35);
+        this.islandRoot.add(glbIsland.root);
+      } else {
+        const earthMat = createAAAMaterial(0xc47e45, { surface: "wood" });
+        const grassMat = createAAAMaterial(0x52cc5e, { surface: "plush", sheen: 0.58 });
+        const hillMat = createAAAMaterial(0x6be068, { surface: "plush", sheen: 0.62 });
+        const pathMat = createAAAMaterial(0xffe9be, { surface: "vinyl", clearcoat: 0.35 });
+        const baseMesh = new T.Mesh(getSharedGeo("hub_earth", () => new T.CylinderGeometry(5.6, 3.6, 1.8, 28)), earthMat);
+        baseMesh.position.set(0, -1.25, 0);
+        this.islandRoot.add(baseMesh);
+        const grassTop = new T.Mesh(getSharedGeo("hub_grass", () => new T.CylinderGeometry(5.95, 5.7, 0.58, 28)), grassMat);
+        grassTop.position.set(0, -0.18, 0);
+        this.islandRoot.add(grassTop);
+        [[-3.2, -0.15, -2.1, 2.3, 1.15, 2.0], [3.3, -0.15, -2.0, 2.4, 1.25, 2.0], [0, -0.25, -3.2, 2.8, 1.4, 2.2]].forEach(
+          ([x, y, z, sx, sy, sz]) => {
+            const m = new T.Mesh(getSharedGeo("hub_sph16", () => new T.SphereGeometry(1, 16, 12)), hillMat);
+            m.position.set(x, y, z);
+            m.scale.set(sx, sy, sz);
+            this.islandRoot.add(m);
+          }
         );
-        rbGroup.add(arch);
-      });
-      this.islandRoot.add(rbGroup);
+        const pathDisk = new T.Mesh(getSharedGeo("hub_path", () => new T.CylinderGeometry(2.6, 2.75, 0.12, 24)), pathMat);
+        pathDisk.position.set(0, 0.11, 0.65);
+        this.islandRoot.add(pathDisk);
+        const rbColors = [0xff5964, 0xffa834, 0xffe04a, 0x4cd964, 0x45b8f5, 0xa874ff];
+        const rbGroup = new T.Group();
+        rbGroup.position.set(0, 0.2, -3.9);
+        rbColors.forEach((hex, i) => {
+          const r = 4.6 - i * 0.24;
+          const arch = new T.Mesh(
+            getSharedGeo(`rb_${i}`, () => new T.TorusGeometry(r, 0.13, 10, 32, Math.PI)),
+            createAAAMaterial(hex, { surface: "gloss", clearcoat: 0.92, glow: 0.14 })
+          );
+          rbGroup.add(arch);
+        });
+        this.islandRoot.add(rbGroup);
+      }
 
-      // 3. Miniature Stylized 3D Apple Trees & Colorful 3D Wildflowers
-      [[-3.85, 0.85, -1.65, 1.05], [3.95, 0.90, -1.55, 1.12]].forEach(([x, y, z, sc]) => {
-        const tr = createSpot3D("tree", sc);
-        tr.position.set(x, y, z);
+      // 3. Miniature Stylized Low-Poly Trees & Colorful Wildflowers
+      [[-3.95, 0.08, -1.75, 1.18], [4.05, 0.08, -1.65, 1.24]].forEach(([x, y, z, sc]) => {
+        const glbTree = instantiateGLB("tree_round", { scale: sc });
+        const tr = glbTree ? glbTree.root : createSpot3D("tree", sc);
+        tr.position.set(x, glbTree ? y : 0.85, z);
         this.islandRoot.add(tr);
         this.trees.push(tr);
       });
 
       const flwColors = [0xff7eb3, 0xffe04a, 0x74d4ff, 0xff9f5a, 0xc98eff];
-      [[-2.9, 0.24, 1.8], [3.0, 0.24, 1.6], [-4.2, 0.24, 0.4], [4.1, 0.24, 0.5], [-1.7, 0.24, 2.6], [1.9, 0.24, 2.5]].forEach(
+      [[-2.9, 0.14, 1.8], [3.0, 0.14, 1.6], [-4.2, 0.14, 0.4], [4.1, 0.14, 0.5], [-1.7, 0.14, 2.5], [1.9, 0.14, 2.4]].forEach(
         ([x, y, z], idx) => {
-          const f = new T.Group();
-          f.position.set(x, y, z);
-          const stem = new T.Mesh(
-            getSharedGeo("flw_stem", () => new T.CylinderGeometry(0.03, 0.03, 0.34, 6)),
-            grassMat
-          );
-          stem.position.y = 0.14;
-          f.add(stem);
-          const head = new T.Mesh(
-            getSharedGeo("flw_head", () => new T.SphereGeometry(0.14, 10, 8)),
-            createAAAMaterial(flwColors[idx % flwColors.length], { surface: "gloss", glow: 0.12 })
-          );
-          head.position.y = 0.32;
-          f.add(head);
+          const col = flwColors[idx % flwColors.length];
+          const glbF = instantiateGLB("flower", { scale: 1.15, tintColor: col });
+          let f;
+          if (glbF) {
+            f = glbF.root;
+            f.position.set(x, y, z);
+          } else {
+            f = new T.Group();
+            f.position.set(x, y + 0.10, z);
+            const stem = new T.Mesh(getSharedGeo("flw_stem", () => new T.CylinderGeometry(0.03, 0.03, 0.34, 6)), createAAAMaterial(0x52cc5e, { surface: "plush" }));
+            stem.position.y = 0.14;
+            f.add(stem);
+            const head = new T.Mesh(getSharedGeo("flw_head", () => new T.SphereGeometry(0.14, 10, 8)), createAAAMaterial(col, { surface: "gloss", glow: 0.12 }));
+            head.position.y = 0.32;
+            f.add(head);
+          }
           this.islandRoot.add(f);
           this.flowers.push({ group: f, phase: idx * 1.1 });
         }

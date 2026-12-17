@@ -88,6 +88,7 @@ const AAA_PBR_VERT = /* glsl */ `
   varying vec3 vViewDir;
   varying vec3 vLocalPos;
   varying vec3 vWorldPos;
+  varying vec3 vColor;
 
   void main() {
     vLocalPos = position;
@@ -96,6 +97,13 @@ const AAA_PBR_VERT = /* glsl */ `
     vec4 mvPos = viewMatrix * wp;
     vViewDir = normalize(-mvPos.xyz);
     vViewNormal = normalize(normalMatrix * normal);
+    #ifdef USE_COLOR_ALPHA
+      vColor = color.rgb;
+    #elif defined( USE_COLOR )
+      vColor = color;
+    #else
+      vColor = vec3(1.0);
+    #endif
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -115,6 +123,7 @@ const AAA_PBR_FRAG = /* glsl */ `
   varying vec3 vViewDir;
   varying vec3 vLocalPos;
   varying vec3 vWorldPos;
+  varying vec3 vColor;
 
   // Compact 3D procedural hash & value noise (mobile mediump friendly!)
   float hash31(vec3 p) {
@@ -192,7 +201,7 @@ const AAA_PBR_FRAG = /* glsl */ `
       return;
     }
 
-    vec3 baseCol = uColor;
+    vec3 baseCol = uColor * vColor;
     float rough = uRoughness;
     float clearcoat = uClearcoat;
     float sheen = uSheen;
@@ -350,6 +359,7 @@ export function createAAAMaterial(colorHex, opts = {}) {
     transparent,
     depthWrite: opts.depthWrite ?? !transparent,
     side: opts.side ?? T.FrontSide,
+    vertexColors: !!opts.vertexColors,
   });
 
   // 100% API compatibility with existing ThreeHost code (.color, .emissive, .emissiveIntensity, .opacity, .clone)
@@ -373,6 +383,7 @@ export function createAAAMaterial(colorHex, opts = {}) {
   const origClone = mat.clone.bind(mat);
   mat.clone = () => {
     const cMat = origClone();
+    cMat.vertexColors = mat.vertexColors;
     cMat.uniforms = {
       uColor: { value: mat.uniforms.uColor.value.clone() },
       uEmissive: { value: mat.uniforms.uEmissive.value.clone() },

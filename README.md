@@ -1,10 +1,11 @@
-# 小小遊樂園 v10.0（AAA 3D 玩具王國版・Pixar PBR 工作室光影 × 全關節 3D 動物與機關 × 實時 3D 首頁浮島）
+# 小小遊樂園 v11.0（Blender 風格化低多邊形 Stylized Low-Poly `.glb` 全面重構版）
 
-專為 **1 歲一路玩到 5 歲** 打造的 **iPad A16 / iPhone / 手機 Chrome 跨裝置 60fps AAA 風格 Three.js 3D 玩具王國互動遊戲合輯**！  
-**v10.0 全面擺脫平面 2D 紙片風格**，打造自研 **Pixar / Nintendo 玩具工作室 PBR 著色引擎**（三燈柔光箱 HDR 反射、Clearcoat 烤漆高光、次表面暖光散射 SSS、毛絨天鵝絨邊緣光、程序化木紋、薄膜干涉 3D 虹彩泡泡與極光／陽光大氣天空），將全館 **6 隻核心動物（3D 旋轉眼皮眨眼、會張合咀嚼的 3D 下巴／鴨嘴、揮手抱肚跳舞的四肢、雙節軟耳、3 節貓尾、膨脹蛙鳴囊）、6 款光澤立體 3D 點心、6 個會真實開門／掀蓋／撥開枝葉的 3D 躲貓貓機關** 與 **實時 60fps 3D 首頁互動浮島** 全部立體活起來，同時嚴格維持單一 WebGL Context 與 [AGENTS.md](./AGENTS.md) 行動端防崩潰規範。
+專為 **1 歲一路玩到 5 歲** 打造的 **iPad A16 / iPhone / 手機 Chrome 跨裝置 60fps 風格化低多邊形（Stylized & Low Poly）Three.js 3D 玩具王國互動遊戲合輯**！  
+**v11.0 全面導入 Blender 4.0.2（`bpy` 參數化腳本）→ 61 個風格化低多邊形 `.glb` 資產管線**，搭配零依賴純 ES Module GLB 解析器（`assets/glb-loader.js`）、頂點色 AO 漸層著色器（`assets/aaa-pbr.js`）與階層節點骨架（Node-Hierarchy Rigging，`assets/glb-rigs.js` / `assets/glb-games.js`），完整替換首頁 3D 彩虹浮島與全館 13 款遊戲之 3D 模型（含 6 隻全關節低多邊形動物、6 款點心、6 個活動機關躲貓貓藏身處、日式復古微縮電車與磚造高架橋、積木小鎮、3D 翻翻記憶卡座、彩虹敞篷小車，以及從 2D 紙片全面升級為**全 3D 關節低多邊形薑餅人與軟糖障礙**的跑酷遊戲），同時嚴格遵守 [AGENTS.md](./AGENTS.md) 行動端防崩潰與 60fps 規範。
 
 - **線上直接玩**：https://pkbdemo.github.io/KidsGames/
 - **工程避坑規範**：[AGENTS.md](./AGENTS.md)
+- **Blender 一鍵重建全部 61 個 `.glb`**：`blender --background --python blender/build_all.py`
 
 ## 雙年齡分館設計
 ### 🧸 1-2 歲寶寶啟蒙館（Three.js 精緻 3D 微縮素材 × 2D 平面遊玩，共 9 款）
