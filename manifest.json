@@ -1,25 +1,16 @@
 {
-  "name": "晴空櫻丘小鎮 — 日系動漫 3D 繪本樂園",
-  "short_name": "櫻丘樂園",
-  "description": "專為 2–5 歲孩子打造的日系三渲二（Blender NPR + Three.js MeshToonMaterial）旗艦級 3D 動漫互動樂園，支援 iPad 全螢幕與離線遊玩。",
+  "name": "鴨鴨躲貓貓",
+  "short_name": "鴨鴨躲貓貓",
+  "description": "給 3 歲孩子的溫柔找找遊戲：幫鴨媽媽找回躲起來的小鴨。",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#EAF5FD",
-  "theme_color": "#5AB5F0",
+  "background_color": "#A8DCEB",
+  "theme_color": "#A8DCEB",
   "lang": "zh-Hant-TW",
   "icons": [
-    {
-      "src": "./icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "./icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }
