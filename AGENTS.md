@@ -1,6 +1,6 @@
 # KidsGames 專案規範（AGENTS.md）
 
-本專案目前只有一款遊戲：**「鴨鴨躲貓貓」**，給 3 歲孩子玩的找找遊戲。技術上是純靜態網頁：單一 Canvas 2D 舞台，沒有任何框架、圖片或音檔，也不需要建置步驟。直接由 GitHub Pages 從 repo 根目錄提供，可安裝成 PWA 離線玩。
+本專案目前只有一款遊戲：**「鴨鴨躲貓貓」**，給 3 歲孩子玩的找找遊戲。技術上是純靜態網頁：單一 Canvas 2D 舞台，沒有任何框架、圖片或音效檔（唯一的音檔是一組國語人聲短句），也不需要建置步驟。直接由 GitHub Pages 從 repo 根目錄提供，可安裝成 PWA 離線玩。
 
 v14 以前的 PixiJS / Three.js / VRM 3D 架構已在 v15.0 全部移除。舊規範裡與 WebGL 相關的條目不再適用，新增功能時也**不要再引入 WebGL 引擎或大型素材**。
 
@@ -8,7 +8,8 @@ v14 以前的 PixiJS / Three.js / VRM 3D 架構已在 v15.0 全部移除。舊�
 - `index.html`：舞台 `<canvas id="stage">`、標題按鈕、家長設定面板
 - `src/main.js`：版面計算、遊戲狀態機（`title → intro → seek → celebrate → transition`，以及 `sleep`）、輸入、繪製順序、家長面板
 - `src/draw.js`：所有美術（色票、風景、鴨子、遮蔽物、小動物）。全部用 Canvas 2D 向量繪製
-- `src/audio.js`：Web Audio 即時合成音效＋環境音，用 `speechSynthesis` 念中文數數
+- `src/audio.js`：Web Audio 即時合成音效＋環境音，播放國語人聲短句（`voice/*.mp3`），失敗時退回 `speechSynthesis`
+- `voice/`：13 句神經網路人聲 MP3，對應 `VOICE_LINES`；`tools/build_voice.py` 負責重新產生
 - `src/util.js`：數學／亂數工具
 - `sw.js`、`manifest.json`、`icons/`：PWA
 
@@ -28,9 +29,12 @@ v14 以前的 PixiJS / Three.js / VRM 3D 架構已在 v15.0 全部移除。舊�
 - WebGL / Canvas 上方的 UI 禁用 `backdrop-filter: blur()`（iPad / iPhone 會掉幀），改用實色或半透明色塊。
 
 ## 3. 音訊
-- 所有音效都用 Web Audio 即時合成，**不要加入 MP3**。若真的需要音檔，必須按需單線程解碼並設 LRU 上限，嚴禁一次並行 `decodeAudioData()`，否則 iOS / Android 會記憶體不足。
-- iOS 只在 `touchend` / `click` 解鎖音訊，所以標題按鈕要用 `click`，並在同一個手勢中先呼叫一次 `speak()`。
-- 語音只挑 `zh-TW` → `cmn` → `zh-CN` 等中文聲音；裝置有語音清單但沒有中文時就保持安靜，不要讓英文語音念中文。
+- 音效一律用 Web Audio 即時合成，**不要加入音效檔**。唯一的音檔是 `voice/` 裡的國語人聲短句。
+- 人聲 MP3 必須按需經由**單線程佇列**解碼，並放進上限 12 筆的 **LRU 快取**（`Sound._clip`）。開機只預解碼開場句和數數句；嚴禁一次並行 `decodeAudioData()`，否則 iOS / Android 會記憶體不足。
+- 新增或修改台詞時，要同時改 `src/audio.js` 的 `VOICE_LINES` 和 `tools/build_voice.py` 的 `LINES`，並重新產生音檔。腳本會用語音辨識核對每一句，結果必須是 `ALL OK`。單音節（例如「一！」）模型會念壞，所以數數用「一隻小鴨！」。
+- 人聲播放時會壓低音效與環境音（ducking）；新台詞會打斷舊台詞。
+- iOS 只在 `touchend` / `click` 解鎖音訊，所以標題按鈕要用 `click`，並在同一個手勢中建立 `AudioContext`。
+- 系統語音只作為退路：只挑 `zh-TW` → `cmn` → `zh-CN` 等中文聲音；裝置有語音清單但沒有中文時就保持安靜，不要讓英文語音念中文。
 
 ## 4. PWA 與發版
 - `sw.js` 對所有同源請求採 **Network-First**，離線時才退回快取。每次發版都要升級 `CACHE_NAME`。啟動時呼叫 `reg.update()`。

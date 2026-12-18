@@ -13,7 +13,7 @@ import { TAU, clamp, lerp, rand, pick, shuffle, easeOutBack, easeOutCubic, easeI
 import * as Art from './draw.js';
 import { Sound } from './audio.js';
 
-export const APP_VERSION = 'v15.0';
+export const APP_VERSION = 'v15.1';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('stage');
@@ -500,7 +500,7 @@ function startRound() {
   after(0.9 + leaving.length * 0.5 + 0.55, () => {
     G.state = 'seek';
     G.seekIdle = 0;
-    sound.speak(G.round === 0 ? '小鴨躲起來了，找找看！' : '找找看！');
+    sound.say(G.round === 0 ? 'hide' : pick(['seek1', 'seek2']));
   });
 }
 
@@ -511,7 +511,7 @@ function celebrate() {
   G.mom.mouthT = 0;
   sound.fanfare();
   after(0.9, () => sound.quack(2));
-  sound.speak(pick(['全部找到了！好棒！', '哇！小鴨都回來了！', '找到全部的小鴨了！']));
+  after(0.4, () => sound.say(pick(['done1', 'done2', 'done3'])));
   for (let i = 0; i < 12; i++) {
     after(i * 0.14, () => {
       const dk = pick([G.mom, ...G.line]);
@@ -559,7 +559,7 @@ function goSleep() {
   after(3.4, () => {
     G.sleeping = true;
     sound.lullaby();
-    sound.speak('晚安，小鴨要睡覺囉。');
+    sound.say('night');
     $('sleep-note').classList.add('show');
   });
 }
@@ -593,7 +593,7 @@ function restart() {
 
 function startGame() {
   sound.unlock();
-  sound.speak('一起來找小鴨吧！');
+  sound.say('start');
   $('title').classList.add('hide');
   G.mom.mouthT = 0;
   after(0.3, () => sound.quack(2));
@@ -1143,7 +1143,7 @@ function boot() {
     dk.x = slotPos(i).x;
   }
   requestAnimationFrame(frame);
-  if (window.__DUCK_TEST__) window.__duck = { G, startGame, restart, goSleep, get L() { return L; } };
+  if (window.__DUCK_TEST__) window.__duck = { G, sound, startGame, restart, goSleep, get L() { return L; } };
 }
 
 boot();

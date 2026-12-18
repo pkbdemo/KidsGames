@@ -1,9 +1,22 @@
-// Every sound is synthesised live with Web Audio: no audio files to download
-// or decode (keeps memory tiny on phones). Voice uses the system's
-// Mandarin speech engine when one is available.
+// Sound effects are synthesised live with Web Audio (no files).
+// The spoken lines are short pre-rendered neural-voice MP3 clips in ./voice/
+// (see tools/build_voice.py). They are decoded on demand through a
+// single-threaded queue into a small LRU cache, never all at once, to keep
+// memory low on phones. If a clip can't load, the system speech engine
+// reads the same line instead.
 
 const PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
-const NUM_WORDS = ['一', '二', '三', '四', '五', '六'];
+
+export const VOICE_LINES = {
+  n1: '一隻小鴨！', n2: '兩隻小鴨！', n3: '三隻小鴨！', n4: '四隻小鴨！', n5: '五隻小鴨！',
+  start: '一起來找小鴨吧！',
+  hide: '小鴨躲起來了，找找看！',
+  seek1: '找找看！', seek2: '小鴨在哪裡呢？',
+  done1: '全部找到了！好棒！', done2: '哇！小鴨都回來了！', done3: '找到全部的小鴨了！',
+  night: '晚安，小鴨要睡覺囉。',
+};
+const VOICE_PRELOAD = ['start', 'hide', 'n1', 'n2', 'n3', 'n4', 'n5'];
+const VOICE_CACHE_MAX = 12;
 
 export class Sound {
   constructor() {
@@ -14,6 +27,11 @@ export class Sound {
     this.voices = [];
     this.voice = null;
     this.nextAmb = 3;
+    this.clipCache = new Map(); // key -> AudioBuffer, insertion order = LRU order
+    this.clipPending = new Map();
+    this.clipQueue = Promise.resolve();
+    this.clipSrc = null;
+    this.sayToken = 0;
     if ('speechSynthesis' in window) {
       this._loadVoices();
       try { window.speechSynthesis.addEventListener('voiceschanged', () => this._loadVoices()); } catch { /* old Safari */ }
@@ -37,8 +55,14 @@ export class Sound {
       this.sfx.gain.value = this.sfxOn ? 1 : 0;
       this.amb = c.createGain();
       this.amb.gain.value = this.ambOn ? 1 : 0;
-      this.sfx.connect(this.master);
-      this.amb.connect(this.master);
+      // sfx + ambience go through a ducker that dips while the voice talks
+      this.duck = c.createGain();
+      this.voiceBus = c.createGain();
+      this.voiceBus.gain.value = 1.1;
+      this.sfx.connect(this.duck);
+      this.amb.connect(this.duck);
+      this.duck.connect(this.master);
+      this.voiceBus.connect(this.master);
       this.master.connect(comp);
       comp.connect(c.destination);
       const len = Math.floor(c.sampleRate * 1.5);
@@ -47,11 +71,14 @@ export class Sound {
       for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
       this.noiseBuf = buf;
       this._startWaterBed();
+      VOICE_PRELOAD.forEach((k) => this._clip(k).catch(() => {}));
     }
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
   }
 
   suspend() {
+    this.sayToken += 1;
+    if (this.ctx) this._stopClip();
     if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
     this.stopSpeech();
   }
@@ -62,7 +89,10 @@ export class Sound {
 
   setSfx(on) { this.sfxOn = on; if (this.sfx) this.sfx.gain.value = on ? 1 : 0; }
   setAmb(on) { this.ambOn = on; if (this.amb) this.amb.gain.value = on ? 1 : 0; }
-  setVoice(on) { this.voiceOn = on; if (!on) this.stopSpeech(); }
+  setVoice(on) {
+    this.voiceOn = on;
+    if (!on) { this.sayToken += 1; if (this.ctx) this._stopClip(); this.stopSpeech(); }
+  }
 
   get _ready() { return this.ctx && this.ctx.state === 'running'; }
   get now() { return this.ctx.currentTime; }
@@ -319,7 +349,73 @@ export class Sound {
     }
   }
 
-  /* ---------- speech (zh-TW) ---------- */
+  /* ---------- voice clips ---------- */
+
+  _clip(key) {
+    const hit = this.clipCache.get(key);
+    if (hit) { // refresh LRU position
+      this.clipCache.delete(key);
+      this.clipCache.set(key, hit);
+      return Promise.resolve(hit);
+    }
+    if (this.clipPending.has(key)) return this.clipPending.get(key);
+    const job = this.clipQueue.then(async () => {
+      const res = await fetch(`./voice/${key}.mp3`);
+      if (!res.ok) throw new Error(`voice ${key}: ${res.status}`);
+      const data = await res.arrayBuffer();
+      // callback form works on old Safari too
+      const buf = await new Promise((ok, fail) => this.ctx.decodeAudioData(data, ok, fail));
+      this.clipCache.set(key, buf);
+      while (this.clipCache.size > VOICE_CACHE_MAX) this.clipCache.delete(this.clipCache.keys().next().value);
+      return buf;
+    });
+    this.clipPending.set(key, job);
+    const done = () => this.clipPending.delete(key);
+    job.then(done, done);
+    this.clipQueue = job.catch(() => {});
+    return job;
+  }
+
+  _stopClip() {
+    const src = this.clipSrc;
+    this.clipSrc = null;
+    if (src) { try { src.stop(); } catch { /* already stopped */ } }
+    if (this.duck) {
+      const t = this.now;
+      this.duck.gain.cancelScheduledValues(t);
+      this.duck.gain.setTargetAtTime(1, t, 0.08);
+    }
+  }
+
+  // Speak one of VOICE_LINES. A newer line interrupts an older one.
+  say(key) {
+    if (!this.voiceOn || !VOICE_LINES[key]) return;
+    const token = ++this.sayToken;
+    this._stopClip();
+    this.stopSpeech();
+    if (!this.ctx) { this.speak(VOICE_LINES[key]); return; }
+    this._clip(key).then((buf) => {
+      if (token !== this.sayToken || !this.voiceOn || document.hidden) return;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(this.voiceBus);
+      const t = this.now;
+      this.duck.gain.cancelScheduledValues(t);
+      this.duck.gain.setTargetAtTime(0.45, t, 0.04);
+      this.duck.gain.setTargetAtTime(1, t + buf.duration, 0.15);
+      src.onended = () => { if (this.clipSrc === src) this.clipSrc = null; };
+      src.start(t);
+      this.clipSrc = src;
+    }).catch(() => {
+      if (token === this.sayToken) this.speak(VOICE_LINES[key]);
+    });
+  }
+
+  count(n) {
+    this.say(`n${Math.max(1, Math.min(5, n))}`);
+  }
+
+  /* ---------- system speech fallback (zh-TW) ---------- */
 
   _loadVoices() {
     const vs = window.speechSynthesis.getVoices() || [];
@@ -348,10 +444,6 @@ export class Sound {
       u.pitch = 1.25;
       synth.speak(u);
     } catch { /* speech is optional */ }
-  }
-
-  count(n) {
-    this.speak(NUM_WORDS[n - 1] || String(n));
   }
 
   stopSpeech() {

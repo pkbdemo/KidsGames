@@ -1,7 +1,7 @@
 // 鴨鴨躲貓貓 service worker.
 // Network-first for everything (files are tiny and unhashed), cache as the
 // offline fallback. Bump CACHE_NAME on every release.
-const CACHE_NAME = 'duck-hide-v15-0';
+const CACHE_NAME = 'duck-hide-v15-1';
 const CORE = [
   './',
   './index.html',
@@ -14,6 +14,19 @@ const CORE = [
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './voice/done1.mp3',
+  './voice/done2.mp3',
+  './voice/done3.mp3',
+  './voice/hide.mp3',
+  './voice/n1.mp3',
+  './voice/n2.mp3',
+  './voice/n3.mp3',
+  './voice/n4.mp3',
+  './voice/n5.mp3',
+  './voice/night.mp3',
+  './voice/seek1.mp3',
+  './voice/seek2.mp3',
+  './voice/start.mp3',
 ];
 
 self.addEventListener('install', (event) => {
