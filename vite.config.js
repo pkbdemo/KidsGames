@@ -24,6 +24,8 @@ function serveRootStaticPlugin() {
           ".png": "image/png",
           ".jpg": "image/jpeg",
           ".glb": "model/gltf-binary",
+          ".vrm": "model/gltf-binary",
+          ".vrma": "model/gltf-binary",
           ".mp3": "audio/mpeg",
           ".json": "application/json",
           ".js": "application/javascript",

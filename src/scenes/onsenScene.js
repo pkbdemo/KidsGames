@@ -1,383 +1,353 @@
 /**
- * KidsGames v13.0 — Game 2 (2–3歲 旗艦): 🛁 溫泉小柴犬 (Shiba Onsen Spa)
+ * KidsGames v14.0 — Game 2 (2–3 歲): 溫泉小柴犬 (Sanrio × Animal Crossing Hot Spring)
  *
- * Tactile, giggle-filled Japanese Onsen Ritual for 2–3yo:
- *   1. 🫧 抹泡泡 (Sponge)  — Tap or rub on Mame to cover him in bouncy glossy cel-shaded soap bubbles!
- *   2. 💧 沖溫水 (Ladle)   — Pour warm spring water arcs with wooden hinoki ladle to rinse bubbles away!
- *   3. 🌬️ 吹蓬蓬 (Dryer)   — Warm cozy pastel hairdryer fluffs Mame's fur with starry sparkles!
- *   4. 🍊 換頭飾 (Dress)   — Swap cute Japanese onsen head accessories (Towel+Yuzu / Sakura Crown / Mini Duck!)
- *   + Tap the bobbing yellow rubber ducky anytime for squeaks & splashes!
+ * Cast & Props:
+ *   - 靜香姊姊 (Sendagaya_Shino, VRM) cheering beside the hinoki hot spring + Lip-Sync
+ *   - 圓滾滾手繪柴犬 豆豆 (zixisun02, CC-BY 4.0) soaking inside the wooden Hinoki Onsen tub
+ *   - 溫泉小黃鴨 (sanch_aozz, CC-BY 4.0) bobbing in the warm turquoise bathwater
+ *   - 日式石燈籠 + 竹林 + 櫻花樹 + 蒸氣雲霧 + 頭頂折疊毛巾 + 漂浮黃金柚子
  */
 
 import * as THREE from "three";
+import { loadVrmActor } from "../engine/vrmStudio.js";
 import {
-  loadAnimeGLB,
-  setupAnimeLighting,
-  attachAnimeBackdrop,
-  fitAnimeCamera,
-  createAnimeOrbitControls,
-  createAnimeCharacterRig,
-  triggerAnimeJoy,
-  updateAnimeCharacterRig,
-  createAnimeBurstPool,
-  createPointerHelpers,
-  bindWindowPointer,
-} from "../engine/animeToon.js";
+  createSanrioLighting,
+  createAnimeSkyDome,
+  createRollingMeadow,
+  createContactShadow,
+  getSanrioToonGradient,
+  loadProp,
+  fitResponsiveCamera,
+  TweenRunner,
+} from "../engine/sanrioWorld.js";
+import { AnimeParticleSystem } from "../engine/animeParticles.js";
+import { AC_ICONS, createSpeechBubble } from "../ui/acHud.js";
 
-const HAT_NAMES = [
-  { key: "AccTowel",  label: "溫泉毛巾＋柚子" },
-  { key: "AccSakura", label: "粉紅櫻花花環" },
-  { key: "AccDuck",   label: "小黃鴨王冠" },
-];
-
-export async function createOnsenScene(ctx) {
-  const { audio } = ctx.options;
+export async function createOnsenScene({ width, height, domElement, hudEl, pointerNdc, options }) {
+  const { audio } = options;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(34, ctx.width / Math.max(1, ctx.height), 0.1, 120);
+  const camera = new THREE.PerspectiveCamera(34, width / Math.max(1, height), 0.1, 100);
 
-  attachAnimeBackdrop(scene, "./art/bg_onsen_view.webp");
-  setupAnimeLighting(scene, {
-    sunPos: [5.0, 8.8, 6.8],
-    sunColor: 0xFFF5DF,
-    sunIntensity: 1.7,
-    skyColor: 0xFFEBC8,
-    groundColor: 0xC8B08A,
-    hemiIntensity: 0.78,
-  });
+  createSanrioLighting(scene, "onsen");
+  createAnimeSkyDome(scene, "onsen");
+  createRollingMeadow(scene, { plazaColor: 0xf0e1cc, plazaRadius: 3.1, withHills: true });
 
-  const world = new THREE.Group();
-  scene.add(world);
+  const particles = new AnimeParticleSystem(scene);
+  particles.enableSakuraFall(18, { x: 5.2, yMax: 4.4, zMin: -3.0, zMax: 2.2 });
+  const tubPos = new THREE.Vector3(0.32, 0, 0.25);
+  particles.enableOnsenSteam(new THREE.Vector3(tubPos.x, 0.72, tubPos.z), 12, 0.75);
+  const tweens = new TweenRunner();
 
-  const [tub, mame, duck, sponge, ladle, dryer] = await Promise.all([
-    loadAnimeGLB("./models/onsen/onsen_tub.glb"),
-    loadAnimeGLB("./models/chars/char_mame.glb"),
-    loadAnimeGLB("./models/onsen/onsen_duck.glb"),
-    loadAnimeGLB("./models/onsen/tool_sponge.glb"),
-    loadAnimeGLB("./models/onsen/tool_ladle.glb"),
-    loadAnimeGLB("./models/onsen/tool_dryer.glb"),
+  const [
+    shino,
+    tub,
+    shiba,
+    duck,
+    headTowel,
+    yuzuTpl,
+    lanternL,
+    lanternR,
+    bambooL,
+    bambooR,
+    sakuraBg,
+    jpWell,
+  ] = await Promise.all([
+    loadVrmActor("shino", { animNames: ["Clapping", "Blush", "Jump", "Goodbye"], smile: 0.46 }),
+    loadProp("sanrio_onsen_tub", { scale: 1.08, position: [tubPos.x, 0, tubPos.z] }),
+    loadProp("shiba", { scale: 1.12 }),
+    loadProp("rubber_duck", { scale: 0.78 }),
+    loadProp("sanrio_head_towel", { scale: 0.96 }),
+    loadProp("sanrio_yuzu", { scale: 0.88 }),
+    loadProp("jp_lantern", { scale: 0.95, position: [-2.1, 0, -1.1], rotation: [0, 0.4, 0] }),
+    loadProp("jp_lantern", { scale: 0.88, position: [2.15, 0, -1.15], rotation: [0, -0.5, 0] }),
+    loadProp("bamboo", { scale: 1.05, position: [-2.75, 0, -2.5], rotation: [0, 0.2, 0] }),
+    loadProp("bamboo", { scale: 1.08, position: [2.65, 0, -2.4], rotation: [0, -0.3, 0] }),
+    loadProp("sakura_lush", { scale: 1.0, position: [0.3, 0, -3.5], rotation: [0, 0.3, 0] }),
+    loadProp("jp_well", { scale: 0.82, position: [2.55, 0, -0.45], rotation: [0, -0.8, 0] }),
   ]);
 
-  world.add(tub.root);
+  shino.root.position.set(-1.32, 0, -0.18);
+  shino.root.rotation.y = 0.38;
+  scene.add(shino.root, tub, lanternL, lanternR, bambooL, bambooR, sakuraBg, jpWell);
 
-  // Mame Shiba sits snugly inside the warm hinoki wooden tub!
-  mame.root.position.set(0, 0.34, 0.06);
-  mame.root.scale.setScalar(1.16);
-  world.add(mame.root);
-  const mameRig = createAnimeCharacterRig(mame, { baseY: 0.34, baseRotY: 0 });
+  // Soft baked shadows
+  const sh1 = createContactShadow(0.55);
+  sh1.position.set(-1.32, 0.022, -0.18);
+  const sh2 = createContactShadow(1.18);
+  sh2.position.set(tubPos.x, 0.022, tubPos.z);
+  scene.add(sh1, sh2);
 
-  // Accessory visibility control
-  let hatIdx = 0;
-  function applyHat(idx) {
-    hatIdx = idx;
-    HAT_NAMES.forEach((h, i) => {
-      if (mame.parts[h.key]) mame.parts[h.key].visible = i === hatIdx;
-    });
-  }
-  applyHat(0);
+  // Shiba group sitting warmly & prominently inside the Hinoki bath!
+  const shibaBaseY = 0.44;
+  const shibaGroup = new THREE.Group();
+  shibaGroup.position.set(tubPos.x - 0.06, shibaBaseY, tubPos.z + 0.04);
+  shibaGroup.rotation.y = -0.22;
+  shibaGroup.add(shiba);
+  scene.add(shibaGroup);
 
-  // Bobbing yellow rubber ducky floating in the tub water!
-  duck.root.position.set(-0.88, 0.84, 0.56);
-  duck.root.rotation.y = 0.65;
-  duck.root.scale.setScalar(0.95);
-  world.add(duck.root);
-  let duckBounce = 0;
+  // Rubber duck floating beside Shiba in the water!
+  duck.position.set(tubPos.x + 0.56, 0.62, tubPos.z + 0.32);
+  duck.rotation.y = -0.85;
+  scene.add(duck);
 
-  // Floating 3D active tool models (swoop around Mame when used!)
-  const toolModels = { sponge: sponge.root, ladle: ladle.root, dryer: dryer.root };
-  Object.values(toolModels).forEach((m) => {
-    m.visible = false;
-    world.add(m);
-  });
+  // Soft folded head towel perched snugly right on Shiba's crown between the ears!
+  headTowel.position.set(0, 0.73, 0.14);
+  headTowel.rotation.set(0.15, 0.04, -0.03);
+  headTowel.visible = false;
+  shibaGroup.add(headTowel);
 
-  // Bouncy 3D Cel-Shaded Soap Foam Bubbles clinging to Mame!
+  // 3D Iridescent Foam Soap Bubble Cluster around Shiba's fluffy head & cheeks!
   const foamGroup = new THREE.Group();
-  mame.root.add(foamGroup);
-  const foamGeo = new THREE.SphereGeometry(0.11, 12, 10);
-  const foamMat = new THREE.MeshToonMaterial({ color: 0xFFFDFC });
-  const foamBubbles = [];
-  const foamSpots = [
-    [-0.28, 1.38, 0.25], [0.28, 1.38, 0.25], [0.0, 1.54, 0.22],
-    [-0.35, 1.12, 0.32], [0.35, 1.12, 0.32], [-0.16, 1.48, 0.26],
-    [0.16, 1.48, 0.26], [-0.30, 0.84, 0.36], [0.30, 0.84, 0.36],
-    [0.0, 0.78, 0.42], [-0.22, 1.24, 0.34], [0.22, 1.24, 0.34],
-  ];
-  for (const [fx, fy, fz] of foamSpots) {
-    const b = new THREE.Mesh(foamGeo, foamMat);
-    b.position.set(fx, fy, fz);
-    b.scale.setScalar(0.001);
-    b.visible = false;
-    b.userData = { active: false, scale: 0.001, target: 0.001, ph: Math.random() * 6.28 };
-    foamGroup.add(b);
-    foamBubbles.push(b);
-  }
-
-  // Rising Cozy Onsen Steam Puffs!
-  const steamGeo = new THREE.SphereGeometry(0.22, 8, 6);
-  const steamMat = new THREE.MeshBasicMaterial({ color: 0xFFFBF2, transparent: true, opacity: 0.28, depthWrite: false });
-  const steams = [];
-  for (let i = 0; i < 10; i++) {
-    const s = new THREE.Mesh(steamGeo, steamMat);
-    const a = (i / 10) * Math.PI * 2;
-    s.position.set(Math.cos(a) * 0.95, 1.0 + (i % 4) * 0.45, Math.sin(a) * 0.75 - 0.15);
-    s.userData = { bx: s.position.x, bz: s.position.z, speed: 0.35 + (i % 3) * 0.12, ph: i * 0.7 };
-    world.add(s);
-    steams.push(s);
-  }
-
-  const bursts = createAnimeBurstPool(scene, 56);
-  const controls = createAnimeOrbitControls(camera, ctx.domElement, {
-    target: [0, 1.15, 0.05],
-    minPolar: 0.90,
-    maxPolar: 1.42,
-    minAzimuth: -0.45,
-    maxAzimuth: 0.45,
+  foamGroup.visible = false;
+  const foamMat = new THREE.MeshToonMaterial({
+    color: 0xfff8ff,
+    gradientMap: getSanrioToonGradient(),
+    transparent: true,
+    opacity: 0.94,
   });
-
-  function applyFraming(w, h) {
-    const portrait = h > w;
-    fitAnimeCamera(camera, w, h, {
-      worldW: portrait ? 4.4 : 6.4,
-      worldH: portrait ? 5.6 : 4.2,
-      targetX: 0,
-      targetY: portrait ? 1.05 : 1.15,
-      targetZ: 0.05,
-      elevDeg: portrait ? 17 : 15,
-      minDist: 5.4,
-      maxDist: 13.0,
-    });
-    controls.target.set(0, portrait ? 1.05 : 1.15, 0.05);
-    controls.update();
-  }
-  applyFraming(ctx.width, ctx.height);
-
-  // ── HUD & 4 Tactile Onsen Ritual Buttons ──
-  const ui = document.createElement("div");
-  ui.className = "game-ui";
-  ctx.hudEl.appendChild(ui);
-
-  const topBar = document.createElement("div");
-  topBar.className = "game-top";
-  const banner = document.createElement("div");
-  banner.className = "anime-banner";
-  banner.textContent = "🛁 溫泉小柴犬 · 幫豆柴抹泡泡洗香香！";
-  topBar.appendChild(banner);
-  ui.appendChild(topBar);
-
-  const dock = document.createElement("div");
-  dock.className = "game-dock";
-  dock.addEventListener("pointerdown", (e) => e.stopPropagation());
-  ui.appendChild(dock);
-
-  let activeTool = "sponge"; // sponge | ladle | dryer | dress
-  let toolActionT = 0;
-  let lastVoiceTool = "";
-  const toolButtons = {};
-
-  const TOOLS = [
-    { id: "sponge", label: "🫧 抹泡泡" },
-    { id: "ladle",  label: "💧 沖溫水" },
-    { id: "dryer",  label: "🌬️ 吹蓬蓬" },
-    { id: "dress",  label: "🍊 換頭飾" },
+  const foamOffsets = [
+    [0.0, 0.88, 0.12, 0.13],
+    [-0.14, 0.84, 0.14, 0.11],
+    [0.14, 0.83, 0.13, 0.11],
+    [0.04, 0.94, 0.04, 0.09],
+    [-0.30, 0.58, 0.24, 0.11],
+    [0.30, 0.56, 0.22, 0.11],
+    [-0.20, 0.44, 0.36, 0.09],
+    [0.20, 0.46, 0.34, 0.09],
   ];
+  const foamSpheres = [];
+  for (const [fx, fy, fz, fr] of foamOffsets) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(fr, 16, 12), foamMat);
+    m.position.set(fx, fy, fz);
+    foamGroup.add(m);
+    foamSpheres.push({ mesh: m, baseR: fr, phase: Math.random() * Math.PI * 2 });
+  }
+  shibaGroup.add(foamGroup);
 
-  function selectTool(id) {
-    activeTool = id;
-    Object.entries(toolButtons).forEach(([k, b]) => b.classList.toggle("active", k === id));
-    if (id === "dress") {
-      applyHat((hatIdx + 1) % HAT_NAMES.length);
-      banner.textContent = `✨ 豆柴戴上了「${HAT_NAMES[hatIdx].label}」好可愛！`;
-      triggerAnimeJoy(mameRig, 1.6, 1.2);
-      bursts.burst(0, 2.35, 0.15, 20, [0xFFE670, 0xFF9EC0, 0xFFFFFF]);
-      audio?.playBloom?.();
-      audio?.playVoice?.("onsen_dress");
-    } else {
-      audio?.playTap?.();
-      triggerToolAction();
+  // 4 Floating Golden Yuzu Citrus around the tub (hidden until step 4!)
+  const yuzus = [];
+  for (let i = 0; i < 4; i++) {
+    const yz = yuzuTpl.clone();
+    const ang = (i * Math.PI) / 2 + 0.5;
+    yz.position.set(tubPos.x + Math.cos(ang) * 0.64, 0.62, tubPos.z + Math.sin(ang) * 0.64);
+    yz.visible = false;
+    scene.add(yz);
+    yuzus.push({ obj: yz, angle: ang, radius: 0.64 });
+  }
+
+  let step = 0; // 0: ready -> 1: soapy -> 2: rinsed -> 3: towel -> 4: yuzu spa!
+  let stars = 0;
+  let resetTimer = 0;
+  let shibaWiggleTimer = 0;
+
+  // Build Animal Crossing Onsen HUD
+  hudEl.innerHTML = `
+    <div class="game-top-bar">
+      <div class="game-title-pill" style="--pill-accent:#57b9ff">
+        <span>溫泉小柴犬</span>
+      </div>
+      <div class="star-counter">${AC_ICONS.star}<span id="onsen-stars">0</span></div>
+    </div>
+    <div class="game-dock-wrap">
+      <div class="tool-dock" id="onsen-tools">
+        <button class="tool-btn active" data-step="soap" style="--tool-bg:#ffe5f1;--tool-border:#ff8bb8">
+          ${AC_ICONS.soap}<span>搓泡泡</span>
+        </button>
+        <button class="tool-btn" data-step="rinse" style="--tool-bg:#dff6ff;--tool-border:#62c2ff">
+          ${AC_ICONS.rinse}<span>溫水沖</span>
+        </button>
+        <button class="tool-btn" data-step="towel" style="--tool-bg:#fff7e6;--tool-border:#f2b263">
+          ${AC_ICONS.towel}<span>頂毛巾</span>
+        </button>
+        <button class="tool-btn" data-step="yuzu" style="--tool-bg:#fff5cc;--tool-border:#f5be36">
+          ${AC_ICONS.yuzu}<span>放柚子</span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  const speech = createSpeechBubble(hudEl, "靜香姊姊", "#69b3ff", "幫豆豆搓出蓬鬆香香的泡泡吧！");
+  const starEl = hudEl.querySelector("#onsen-stars");
+  const toolsEl = hudEl.querySelector("#onsen-tools");
+  const stepOrder = ["soap", "rinse", "towel", "yuzu"];
+
+  function highlightStep(name) {
+    toolsEl.querySelectorAll(".tool-btn").forEach((b) => b.classList.toggle("active", b.dataset.step === name));
+  }
+
+  function runBathAction(action) {
+    const shibaTop = new THREE.Vector3(tubPos.x, 1.25, tubPos.z);
+    if (action === "soap") {
+      step = 1;
+      foamGroup.visible = true;
+      tweens.popIn(foamGroup, 1.0, 0.55);
+      tweens.jellyBounce(shiba, 1.12, 0.18, 0.5);
+      audio.playBubbles();
+      audio.playVoice("onsen_soap");
+      particles.spawnBurst(shibaTop, { kind: "bubble", count: 14, spread: 1.2, upSpeed: 1.3, gravity: 0.35, size: 0.15 });
+      speech.say("哇～滿頭蓬鬆泡泡！豆豆好舒服喔，接著用溫水沖沖吧！");
+      shino.playEmote("Clapping", { mood: "happy", moodWeight: 0.72, duration: 2.1 });
+      highlightStep("rinse");
+    } else if (action === "rinse") {
+      step = 2;
+      foamGroup.visible = false;
+      tweens.jellyBounce(shiba, 1.12, 0.2, 0.5);
+      tweens.jellyBounce(duck, 0.78, 0.28, 0.45);
+      audio.playWater();
+      audio.playVoice("onsen_rinse");
+      particles.spawnBurst(shibaTop, { kind: "drop", count: 16, spread: 1.25, upSpeed: 1.8, gravity: -4.2, size: 0.14 });
+      speech.say("沖得亮晶晶！幫豆豆在頭頂放一條暖呼呼的毛巾吧！");
+      shino.playEmote("Clapping", { mood: "happy", moodWeight: 0.76, duration: 2.1 });
+      highlightStep("towel");
+    } else if (action === "towel") {
+      step = 3;
+      foamGroup.visible = false;
+      headTowel.visible = true;
+      tweens.popIn(headTowel, 1.18, 0.55);
+      tweens.jellyBounce(shiba, 1.12, 0.16, 0.45);
+      audio.playBreeze();
+      audio.playVoice("onsen_dry");
+      particles.spawnBurst(shibaTop, { kind: "heart", count: 10, spread: 1.15, upSpeed: 1.5, gravity: -0.5, size: 0.15 });
+      speech.say("頭頂毛巾好可愛～最後放進香香的黃金柚子泡湯吧！");
+      shino.playEmote("Blush", { mood: "happy", moodWeight: 0.78, duration: 2.2 });
+      highlightStep("yuzu");
+    } else if (action === "yuzu") {
+      step = 4;
+      foamGroup.visible = false;
+      headTowel.visible = true;
+      yuzus.forEach((y, i) => {
+        y.obj.visible = true;
+        window.setTimeout(() => tweens.popIn(y.obj, 0.88, 0.5), i * 80);
+      });
+      shibaWiggleTimer = 1.6;
+      tweens.jellyBounce(shiba, 1.12, 0.22, 0.65);
+      stars += 1;
+      starEl.textContent = String(stars);
+      audio.playFanfare();
+      audio.playVoice("onsen_dress");
+      particles.spawnBurst(shibaTop, { kind: "sakura", count: 12, spread: 1.35, upSpeed: 1.8, size: 0.15 });
+      particles.spawnBurst(shibaTop, { kind: "heart", count: 10, spread: 1.2, upSpeed: 1.7, size: 0.14 });
+      speech.say("太幸福啦！香噴噴的柚子溫泉完成，豆豆開心搖搖頭！");
+      shino.playEmote("Jump", { mood: "happy", moodWeight: 0.88, duration: 2.8 });
+
+      clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        step = 0;
+        headTowel.visible = false;
+        yuzus.forEach((y) => (y.obj.visible = false));
+        highlightStep("soap");
+        speech.say("豆豆還想再洗一次泡泡澡喔！");
+      }, 4500);
     }
   }
 
-  for (const t of TOOLS) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "dock-item" + (t.id === activeTool ? " active" : "");
-    b.textContent = t.label;
-    b.addEventListener("click", (e) => {
-      e.stopPropagation();
-      selectTool(t.id);
-    });
-    dock.appendChild(b);
-    toolButtons[t.id] = b;
-  }
+  const onToolClick = (e) => {
+    const btn = e.target.closest(".tool-btn");
+    if (!btn) return;
+    e.stopPropagation();
+    audio.unlock();
+    runBathAction(btn.dataset.step);
+  };
+  toolsEl.addEventListener("pointerdown", (e) => e.stopPropagation());
+  toolsEl.addEventListener("click", onToolClick);
 
-  function triggerToolAction() {
-    toolActionT = 1.15;
-    if (activeTool === "sponge") {
-      // Add bouncy soap bubbles all over Mame!
-      let added = 0;
-      for (const b of foamBubbles) {
-        if (!b.userData.active && added < 4) {
-          b.userData.active = true;
-          b.userData.target = 0.85 + Math.random() * 0.5;
-          b.visible = true;
-          added += 1;
-        }
-      }
-      if (added === 0) {
-        foamBubbles.forEach((b) => { b.userData.target = 1.15 + Math.random() * 0.35; });
-      }
-      banner.textContent = "🫧 哇哈哈，好多軟綿綿的泡泡！";
-      bursts.burst(0, 1.55, 0.35, 14, [0xFFFFFF, 0xCCF2FF, 0xFFD8EC], { speed: 2.0, grav: -0.6 });
-      triggerAnimeJoy(mameRig, 1.2, 1.0);
-      audio?.playBubbles?.();
-      if (lastVoiceTool !== "sponge") {
-        lastVoiceTool = "sponge";
-        audio?.playVoice?.("onsen_soap");
-      }
-    } else if (activeTool === "ladle") {
-      // Rinse soap bubbles cleanly away in sparkling arcs!
-      for (const b of foamBubbles) {
-        b.userData.active = false;
-        b.userData.target = 0.001;
-      }
-      banner.textContent = "💧 嘩啦啦，把泡泡沖得乾乾淨淨囉！";
-      bursts.burst(0, 1.95, 0.25, 22, [0x6CD4FA, 0xB8F0FF, 0xFFFFFF], { speed: 2.3, grav: 5.5 });
-      triggerAnimeJoy(mameRig, 1.3, 1.05);
-      audio?.playWater?.();
-      if (lastVoiceTool !== "ladle") {
-        lastVoiceTool = "ladle";
-        audio?.playVoice?.("onsen_rinse");
-      }
-    } else if (activeTool === "dryer") {
-      for (const b of foamBubbles) {
-        b.userData.active = false;
-        b.userData.target = 0.001;
-      }
-      banner.textContent = "🌬️ 呼呼呼，豆柴變得毛茸茸閃亮亮囉！";
-      bursts.burst(0, 1.65, 0.3, 20, [0xFFE670, 0xFFF4B8, 0xFFFFFF], { speed: 2.6, grav: -0.4 });
-      triggerAnimeJoy(mameRig, 1.5, 1.15);
-      audio?.playBreeze?.();
-      if (lastVoiceTool !== "dryer") {
-        lastVoiceTool = "dryer";
-        audio?.playVoice?.("onsen_dry");
-      }
-    } else if (activeTool === "dress") {
-      applyHat((hatIdx + 1) % HAT_NAMES.length);
-      banner.textContent = `✨ 豆柴戴上了「${HAT_NAMES[hatIdx].label}」好可愛！`;
-      triggerAnimeJoy(mameRig, 1.5, 1.15);
-      bursts.burst(0, 2.35, 0.15, 18, [0xFFE670, 0xFF9EC0, 0xFFFFFF]);
-      audio?.playBloom?.();
-      audio?.playVoice?.("onsen_dress");
+  // Direct tap on Shiba, Rubber Duck, or Shino!
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const onCanvasDown = (e) => {
+    if (e.target !== domElement) return;
+    const rect = domElement.getBoundingClientRect();
+    ndc.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+    ndc.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+    audio.unlock();
+
+    if (raycaster.intersectObject(duck, true).length > 0) {
+      audio.playPop(1.55);
+      tweens.jellyBounce(duck, 0.78, 0.32, 0.45);
+      particles.spawnBurst(duck.position.clone().add(new THREE.Vector3(0, 0.3, 0)), { kind: "bubble", count: 10, size: 0.2 });
+      return;
     }
+    if (raycaster.intersectObject(shibaGroup, true).length > 0 || raycaster.intersectObject(tub, true).length > 0) {
+      const nextName = stepOrder[step % stepOrder.length];
+      runBathAction(nextName);
+      return;
+    }
+    if (raycaster.intersectObject(shino.root, true).length > 0) {
+      audio.playBoing(1.1);
+      shino.playEmote("Goodbye", { mood: "happy", moodWeight: 0.78, duration: 2.2 });
+      particles.spawnBurst(new THREE.Vector3(-1.32, 1.35, -0.15), { kind: "heart", count: 10, size: 0.22 });
+    }
+  };
+  domElement.addEventListener("pointerdown", onCanvasDown);
+
+  const introTimer = window.setTimeout(() => {
+    audio.playVoice("intro_onsen");
+    shino.playEmote("Goodbye", { mood: "happy", moodWeight: 0.72, duration: 2.4 });
+  }, 400);
+
+  function resize(w, h) {
+    const isPortrait = w / Math.max(1, h) < 0.85;
+    fitResponsiveCamera(camera, w, h, {
+      target: new THREE.Vector3(-0.28, isPortrait ? 0.65 : 0.76, 0.12),
+      halfW: isPortrait ? 1.72 : 2.15,
+      halfH: isPortrait ? 1.55 : 1.25,
+      fov: 34,
+      elevation: 0.22,
+      minDist: isPortrait ? 4.45 : 3.9,
+      portraitOffsetY: -0.12,
+    });
   }
-
-  // Tap or rub directly on Mame or the yellow rubber ducky!
-  const ptr = createPointerHelpers(camera, ctx.domElement);
-  const hitTargets = [mame.root, duck.root];
-  let downPos = null;
-  let scrubbing = false;
-  let lastScrubTs = 0;
-
-  const unbindPtr = bindWindowPointer(ctx.domElement, {
-    onDown(e) {
-      downPos = { x: e.clientX, y: e.clientY };
-      const hits = ptr.pick(e.clientX, e.clientY, hitTargets);
-      if (hits.length) {
-        let o = hits[0].object;
-        while (o && o !== mame.root && o !== duck.root) o = o.parent;
-        if (o === mame.root) {
-          scrubbing = true;
-          controls.enabled = false;
-          triggerToolAction();
-          lastScrubTs = performance.now();
-        } else if (o === duck.root) {
-          duckBounce = 1.0;
-          bursts.burst(duck.root.position.x, duck.root.position.y + 0.35, duck.root.position.z, 10, [0x6CD4FA, 0xFFE670]);
-          audio?.playPop?.(1.45);
-        }
-      }
-    },
-    onMove(e) {
-      if (!scrubbing) return;
-      const now = performance.now();
-      if (now - lastScrubTs > 260) {
-        const hits = ptr.pick(e.clientX, e.clientY, [mame.root]);
-        if (hits.length) {
-          triggerToolAction();
-          lastScrubTs = now;
-        }
-      }
-    },
-    onUp() {
-      downPos = null;
-      scrubbing = false;
-      controls.enabled = true;
-    },
-  });
-
-  const timers = [];
-  let destroyed = false;
-  timers.push(window.setTimeout(() => { if (!destroyed) audio?.playVoice?.("intro_onsen"); }, 350));
+  resize(width, height);
 
   return {
     scene,
     camera,
-    resize: applyFraming,
+    resize,
     update(dt, elapsed) {
-      if (destroyed) return;
-      controls.update();
-      updateAnimeCharacterRig(mameRig, dt, elapsed, ctx.pointerNdc);
+      shino.update(dt, elapsed, { audio, pointerNdc });
+      particles.update(dt, elapsed);
+      tweens.update(dt);
 
-      // Animate floating rubber ducky!
-      if (duckBounce > 0) duckBounce = Math.max(0, duckBounce - dt * 2.5);
-      duck.root.position.y = 0.84 + Math.sin(elapsed * 2.8) * 0.035 + Math.sin(duckBounce * Math.PI) * 0.22;
-      duck.root.rotation.z = Math.sin(elapsed * 2.4) * 0.08;
+      // Gentle happy bath bobbing + joyful front-facing wiggle for Shiba!
+      shibaGroup.position.y = shibaBaseY + Math.sin(elapsed * 2.5) * 0.03;
+      if (shibaWiggleTimer > 0) {
+        shibaWiggleTimer = Math.max(0, shibaWiggleTimer - dt);
+        shibaGroup.rotation.y = -0.22 + Math.sin(elapsed * 11.0) * 0.32;
+        shibaGroup.rotation.z = Math.sin(elapsed * 9.0) * 0.1;
+      } else {
+        shibaGroup.rotation.y += (-0.22 - shibaGroup.rotation.y) * Math.min(1, dt * 6);
+        shibaGroup.rotation.z = Math.sin(elapsed * 2.0) * 0.04;
+      }
 
-      // Animate active 3D bath tool orbiting/pouring smoothly over Mame!
-      Object.entries(toolModels).forEach(([k, m]) => {
-        m.visible = toolActionT > 0 && k === activeTool;
-      });
-      if (toolActionT > 0) {
-        toolActionT = Math.max(0, toolActionT - dt);
-        const m = toolModels[activeTool];
-        if (m) {
-          if (activeTool === "sponge") {
-            m.position.set(Math.sin(elapsed * 12) * 0.52, 1.55 + Math.cos(elapsed * 12) * 0.24, 0.72);
-            m.rotation.z = Math.sin(elapsed * 12) * 0.35;
-          } else if (activeTool === "ladle") {
-            m.position.set(0.68, 2.28, 0.42);
-            m.rotation.set(0, 0, 0.62 + Math.sin(elapsed * 9) * 0.12);
-          } else if (activeTool === "dryer") {
-            m.position.set(0.95, 1.72 + Math.sin(elapsed * 8) * 0.14, 0.55);
-            m.rotation.set(0, -0.35, Math.sin(elapsed * 8) * 0.12);
-          }
+      // Rubber duck & floating yuzus gently bobbing in the hot spring!
+      duck.position.y = 0.61 + Math.sin(elapsed * 3.1) * 0.025;
+      duck.rotation.z = Math.sin(elapsed * 2.4) * 0.08;
+
+      for (const y of yuzus) {
+        if (!y.obj.visible) continue;
+        y.angle += dt * 0.45;
+        y.obj.position.x = tubPos.x + Math.cos(y.angle) * y.radius;
+        y.obj.position.z = tubPos.z + Math.sin(y.angle) * y.radius;
+        y.obj.position.y = 0.61 + Math.sin(elapsed * 3.0 + y.angle) * 0.02;
+      }
+
+      if (foamGroup.visible) {
+        for (const fs of foamSpheres) {
+          const s = 1 + Math.sin(elapsed * 4.2 + fs.phase) * 0.06;
+          fs.mesh.scale.setScalar(s);
         }
       }
-
-      // Animate clinging soap foam bubbles!
-      for (const b of foamBubbles) {
-        b.userData.scale += (b.userData.target - b.userData.scale) * Math.min(1, dt * 8.5);
-        if (b.userData.scale < 0.02 && !b.userData.active) {
-          b.visible = false;
-        } else {
-          const pulse = 1 + Math.sin(elapsed * 4.5 + b.userData.ph) * 0.08;
-          b.scale.setScalar(b.userData.scale * pulse);
-        }
-      }
-
-      // Rising warm bathhouse steam wisps
-      for (const s of steams) {
-        s.position.y += s.userData.speed * dt;
-        s.position.x = s.userData.bx + Math.sin(elapsed * 1.4 + s.userData.ph) * 0.16;
-        if (s.position.y > 2.9) s.position.y = 0.95;
-      }
-
-      bursts.update(dt);
     },
     dispose() {
-      destroyed = true;
-      timers.forEach((id) => clearTimeout(id));
-      unbindPtr();
-      controls.dispose();
+      clearTimeout(introTimer);
+      clearTimeout(resetTimer);
+      speech.dispose();
+      domElement.removeEventListener("pointerdown", onCanvasDown);
+      toolsEl.removeEventListener("click", onToolClick);
+      shino.dispose();
+      particles.dispose();
+      tweens.clear();
     },
   };
 }

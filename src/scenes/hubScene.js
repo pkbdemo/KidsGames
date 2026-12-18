@@ -1,260 +1,244 @@
 /**
- * KidsGames v13.0 — 晴空櫻丘小鎮 (Sakura Hilltop Village Hub)
+ * KidsGames v14.0 — Hub Scene: 晴空櫻丘小鎮 (Sanrio × Animal Crossing Sakura Plaza)
  *
- * Features:
- *   - Hand-painted Makoto Shinkai blue summer sky backdrop + drifting 3D sakura petals
- *   - Blender 4.0 UV-textured hilltop terrace, red-tiled bakery cottage & billowing sakura tree
- *   - All 4 sculpted, Sphere-DataTransfer normal-smoothed anime hero characters standing live
- *     with real-time Cursor/Touch Gaze Tracking, blinking, and interactive tap cheers!
- *   - Toddler-safe bounded OrbitControls + 4 illustrated anime game cards (ZERO emoji clutter!)
+ * Cast on Stage:
+ *   - 小梅 (Vivi, VRM) welcoming children with wave & clapping animations + Lip-Sync
+ *   - 柴犬豆豆 (zixisun02, CC-BY 4.0) + 和服櫻花小貓 & 喵喵橘貓 (Khyoocumber, CC-BY 4.0)
+ *   - 豐盛櫻花樹 + 動森風彩頂童話小屋 + 風車 + 鳥居 + 漂浮雲朵 + 櫻花花瓣雨
  */
 
 import * as THREE from "three";
+import { loadVrmActor } from "../engine/vrmStudio.js";
 import {
-  loadAnimeGLB,
-  setupAnimeLighting,
-  attachAnimeBackdrop,
+  createSanrioLighting,
+  createAnimeSkyDome,
+  createRollingMeadow,
   createContactShadow,
-  fitAnimeCamera,
-  createAnimeOrbitControls,
-  createAnimeCharacterRig,
-  triggerAnimeJoy,
-  updateAnimeCharacterRig,
-  createSakuraPetalSystem,
-  createAnimeBurstPool,
-  createPointerHelpers,
-  bindWindowPointer,
-} from "../engine/animeToon.js";
+  loadProp,
+  addDriftingClouds,
+  fitResponsiveCamera,
+  TweenRunner,
+} from "../engine/sanrioWorld.js";
+import { AnimeParticleSystem } from "../engine/animeParticles.js";
 
-export const FLAGSHIP_GAMES = [
+const GAMES = [
   {
     key: "garden",
     title: "櫻花小園丁",
-    desc: "種下魔法種子澆水賞蝶",
     age: "2–3歲",
-    ageClass: "age-23",
-    art: "./art/card_garden.webp",
+    color: "#ff88ab",
+    thumb: "./art/card_garden.webp",
+    sub: "花花姊姊種花趣",
   },
   {
     key: "onsen",
     title: "溫泉小柴犬",
-    desc: "泡泡浴沖水與換可愛頭飾",
     age: "2–3歲",
-    ageClass: "age-23",
-    art: "./art/card_onsen.webp",
+    color: "#57b9ff",
+    thumb: "./art/card_onsen.webp",
+    sub: "幫豆豆洗香香",
   },
   {
     key: "bento",
     title: "可愛便當職人",
-    desc: "手作熊貓飯糰與日式便當",
     age: "4–5歲",
-    ageClass: "age-45",
-    art: "./art/card_bento.webp",
+    color: "#ffb444",
+    thumb: "./art/card_bento.webp",
+    sub: "小梅做點心便當",
   },
   {
     key: "postman",
-    title: "貓咪郵差送信去",
-    desc: "旋轉和風小橋幫咪醬送信",
+    title: "晴空郵差送信",
     age: "4–5歲",
-    ageClass: "age-45",
-    art: "./art/card_postman.webp",
+    color: "#69cb8b",
+    thumb: "./art/card_postman.webp",
+    sub: "晴空哥哥送花信",
   },
 ];
 
-export async function createHubScene(ctx) {
-  const { audio, onOpenGame } = ctx.options;
+export async function createHubScene({ width, height, domElement, hudEl, pointerNdc, options }) {
+  const { audio, onOpenGame } = options;
   const scene = new THREE.Scene();
-  // Telephoto 34° anime lens for cinematic theatrical film compression!
-  const camera = new THREE.PerspectiveCamera(34, ctx.width / Math.max(1, ctx.height), 0.1, 120);
+  const camera = new THREE.PerspectiveCamera(34, width / Math.max(1, height), 0.1, 100);
 
-  attachAnimeBackdrop(scene, "./art/bg_hub_sky.webp");
-  setupAnimeLighting(scene, {
-    sunPos: [6.0, 9.5, 7.2],
-    sunIntensity: 1.7,
-    hemiIntensity: 0.78,
-  });
+  createSanrioLighting(scene, "sunny");
+  createAnimeSkyDome(scene, "sunny");
+  createRollingMeadow(scene, { plazaColor: 0xfff5e4, plazaRadius: 3.1, withHills: true });
 
-  const world = new THREE.Group();
-  scene.add(world);
+  const particles = new AnimeParticleSystem(scene);
+  particles.enableSakuraFall(28, { x: 6.0, yMax: 4.8, zMin: -3.5, zMax: 2.5 });
+  const tweens = new TweenRunner();
 
-  // Load Hub village + all 4 flagship anime characters in parallel!
-  const [terrace, cottage, sakuraTree, hana, mame, ume, mikan] = await Promise.all([
-    loadAnimeGLB("./models/hub/hub_terrace.glb"),
-    loadAnimeGLB("./models/hub/hub_cottage.glb"),
-    loadAnimeGLB("./models/hub/hub_sakura_tree.glb"),
-    loadAnimeGLB("./models/chars/char_hana.glb"),
-    loadAnimeGLB("./models/chars/char_mame.glb"),
-    loadAnimeGLB("./models/chars/char_ume.glb"),
-    loadAnimeGLB("./models/chars/char_mikan.glb"),
+  // Load Hero Mascot VRM (Vivi) + adorable Sanrio/Animal Crossing friends & village in parallel!
+  const [
+    vivi,
+    shiba,
+    kimonoCat,
+    tabbyCat,
+    sakuraL,
+    sakuraR,
+    cottageRed,
+    cottageBlue,
+    windmill,
+    torii,
+    mailbox,
+    clouds,
+  ] = await Promise.all([
+    loadVrmActor("ume", { animNames: ["Goodbye", "Clapping", "Jump"], smile: 0.52 }),
+    loadProp("shiba", { scale: 0.96, position: [0.92, 0, 0.36], rotation: [0, -0.35, 0] }),
+    loadProp("kimono_cat", { scale: 0.98, position: [-0.98, 0, 0.32], rotation: [0, 0.38, 0] }),
+    loadProp("tabby_cat", { scale: 0.95, position: [1.78, 0, -0.05], rotation: [0, -0.55, 0] }),
+    loadProp("sakura_lush", { scale: 1.05, position: [-3.3, 0, -2.1], rotation: [0, 0.5, 0] }),
+    loadProp("sakura_lush", { scale: 1.0, position: [3.4, 0, -2.2], rotation: [0, -0.7, 0] }),
+    loadProp("cottage_red", { scale: 1.05, position: [-2.85, 0, -4.6], rotation: [0, 0.42, 0] }),
+    loadProp("cottage_blue", { scale: 1.0, position: [2.95, 0, -4.8], rotation: [0, -0.45, 0] }),
+    loadProp("windmill", { scale: 1.15, position: [0.2, 0, -6.4], rotation: [0, -0.2, 0] }),
+    loadProp("jp_torii", { scale: 0.92, position: [-1.45, 0, -3.7], rotation: [0, 0.15, 0] }),
+    loadProp("jp_mailbox", { scale: 0.82, position: [-1.95, 0, -0.2], rotation: [0, 0.45, 0] }),
+    addDriftingClouds(scene, 4),
   ]);
 
-  terrace.root.position.set(0, -0.22, 0);
-  world.add(terrace.root);
+  vivi.root.position.set(0, 0, -0.05);
+  scene.add(vivi.root, shiba, kimonoCat, tabbyCat, sakuraL, sakuraR, cottageRed, cottageBlue, windmill, torii, mailbox);
 
-  cottage.root.position.set(-2.65, 0.04, -1.42);
-  cottage.root.rotation.y = 0.36;
-  cottage.root.scale.setScalar(0.92);
-  world.add(cottage.root);
+  // Soft baked contact shadows under every actor (AGENTS.md §1)
+  const shadows = [
+    [0, -0.05, 0.55],
+    [0.98, 0.36, 0.48],
+    [-1.02, 0.32, 0.48],
+    [1.62, -0.42, 0.44],
+    [-1.95, -0.2, 0.38],
+  ];
+  for (const [sx, sz, sr] of shadows) {
+    const sh = createContactShadow(sr);
+    sh.position.set(sx, 0.024, sz);
+    scene.add(sh);
+  }
 
-  sakuraTree.root.position.set(2.75, 0.04, -1.35);
-  sakuraTree.root.rotation.y = -0.32;
-  sakuraTree.root.scale.setScalar(0.94);
-  world.add(sakuraTree.root);
-  const canopyPivot = sakuraTree.parts.CanopyPivot || null;
-
-  // Hide mutually exclusive onsen hats on Mame in Hub (keep cute folded towel + yuzu!)
-  if (mame.parts.AccSakura) mame.parts.AccSakura.visible = false;
-  if (mame.parts.AccDuck) mame.parts.AccDuck.visible = false;
-
-  // Arrange all 4 sculpted anime heroes across the sunlit terrace!
-  const heroDefs = [
-    { id: "hana",  inst: hana,  x: -2.05, y: 0.08, z: 0.72, ry: 0.24,  scale: 0.96, voice: "char_hana",  game: "garden" },
-    { id: "mame",  inst: mame,  x: -0.72, y: 0.08, z: 1.05, ry: 0.08,  scale: 0.90, voice: "char_mame",  game: "onsen" },
-    { id: "ume",   inst: ume,   x:  0.72, y: 0.08, z: 1.05, ry: -0.08, scale: 0.96, voice: "char_ume",   game: "bento" },
-    { id: "mikan", inst: mikan, x:  2.05, y: 0.08, z: 0.72, ry: -0.24, scale: 0.94, voice: "char_mikan", game: "postman" },
+  // Clickable cast for delightful kid interactions right on the Hub!
+  const clickables = [
+    { obj: vivi.root, baseScale: 1, name: "vivi", voice: "char_ume", kind: "heart" },
+    { obj: shiba, baseScale: 0.96, name: "shiba", voice: "char_mame", kind: "star" },
+    { obj: kimonoCat, baseScale: 0.98, name: "kimono", voice: "char_hana", kind: "sakura" },
+    { obj: tabbyCat, baseScale: 0.88, name: "tabby", voice: "char_mikan", kind: "star" },
   ];
 
-  const heroes = [];
-  const clickables = [];
+  // Friendly welcome wave on enter!
+  const welcomeTimer = window.setTimeout(() => {
+    vivi.playEmote("Goodbye", { mood: "happy", moodWeight: 0.78, duration: 2.6 });
+  }, 450);
 
-  for (let i = 0; i < heroDefs.length; i++) {
-    const d = heroDefs[i];
-    d.inst.root.position.set(d.x, d.y, d.z);
-    d.inst.root.rotation.y = d.ry;
-    d.inst.root.scale.setScalar(d.scale);
-    d.inst.root.userData.heroId = d.id;
-    world.add(d.inst.root);
-
-    const shd = createContactShadow(0.55, 0.22);
-    shd.position.set(d.x, d.y + 0.015, d.z);
-    world.add(shd);
-
-    const rig = createAnimeCharacterRig(d.inst, { baseY: d.y, baseRotY: d.ry, phase: i * 1.4 });
-    heroes.push({ def: d, rig });
-    clickables.push(d.inst.root);
-  }
-
-  const petals = createSakuraPetalSystem(scene, 26, { x: 6.2, yMin: 0.2, yMax: 4.8, z: 3.4 });
-  const bursts = createAnimeBurstPool(scene, 48);
-
-  const controls = createAnimeOrbitControls(camera, ctx.domElement, {
-    target: [0, 0.72, 0.2],
-    minPolar: 1.02,
-    maxPolar: 1.44,
-    minAzimuth: -0.52,
-    maxAzimuth: 0.52,
-  });
-
-  // Snap camera immediately on frame 0 (AGENTS.md §3!)
-  function applyFraming(w, h) {
-    const portrait = h > w;
-    fitAnimeCamera(camera, w, h, {
-      worldW: portrait ? 8.2 : 9.0,
-      worldH: portrait ? 8.0 : 5.4,
-      targetX: 0,
-      targetY: portrait ? -0.15 : 0.58,
-      targetZ: 0.35,
-      elevDeg: portrait ? 13 : 11,
-      minDist: 7.4,
-      maxDist: 20.0,
-    });
-    controls.target.set(0, portrait ? -0.15 : 0.58, 0.35);
-    controls.update();
-  }
-  applyFraming(ctx.width, ctx.height);
-
-  // Interactive tap on any 3D anime character -> Joy Jump + Sparkles + Character Voice!
-  const ptr = createPointerHelpers(camera, ctx.domElement);
-  let downPos = null;
-  const unbindPtr = bindWindowPointer(ctx.domElement, {
-    onDown(e) {
-      downPos = { x: e.clientX, y: e.clientY };
-    },
-    onUp(e) {
-      if (!downPos) return;
-      const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
-      downPos = null;
-      if (dist > 14) return; // Was an OrbitControls camera drag!
-      const hits = ptr.pick(e.clientX, e.clientY, clickables);
-      if (!hits.length) return;
-      let o = hits[0].object;
-      while (o && !o.userData.heroId) o = o.parent;
-      if (!o) return;
-      const found = heroes.find((h) => h.def.id === o.userData.heroId);
-      if (found) {
-        triggerAnimeJoy(found.rig, 1.5, 1.15);
-        bursts.burst(found.def.x, found.def.y + 1.25, found.def.z + 0.25, 14);
-        audio?.playBloom?.();
-        audio?.playVoice?.(found.def.voice);
-      }
-    },
-  });
-
-  // ── Illustrated Japanese Anime Hub HUD (ZERO backdrop-filter!) ──
-  const ui = document.createElement("div");
-  ui.className = "hub-ui";
-  ctx.hudEl.appendChild(ui);
-
-  const header = document.createElement("div");
-  header.className = "hub-header";
-  header.innerHTML = `
-    <div class="anime-banner">🌸 晴空櫻丘小鎮 · 日系動漫 3D 樂園</div>
-    <div class="hub-sub">點點小夥伴打招呼 · 滑動畫面看小鎮 · 選一個遊戲出發！</div>
+  // Build crisp Animal Crossing Hub HUD
+  hudEl.innerHTML = `
+    <div class="hub-top-bar">
+      <div class="hub-title-pill">
+        <span class="hub-title-dot"></span>
+        <h1>晴空櫻丘小鎮</h1>
+        <span class="hub-sub-tag">動漫童話遊樂園</span>
+      </div>
+    </div>
+    <div class="hub-dock-wrap">
+      <div class="hub-cards-grid" id="hub-cards">
+        ${GAMES.map(
+          (g) => `
+          <button class="hub-card" data-game="${g.key}" style="--card-accent:${g.color}" aria-label="${g.title}">
+            <div class="hub-card-thumb">
+              <img src="${g.thumb}" alt="${g.title}" loading="eager" />
+              <span class="hub-age-pill" style="background:${g.color}">${g.age}</span>
+            </div>
+            <div class="hub-card-meta">
+              <strong>${g.title}</strong>
+              <span>${g.sub}</span>
+            </div>
+          </button>
+        `
+        ).join("")}
+      </div>
+    </div>
   `;
-  ui.appendChild(header);
 
-  const deck = document.createElement("div");
-  deck.className = "hub-deck";
-  deck.addEventListener("pointerdown", (e) => e.stopPropagation());
-  ui.appendChild(deck);
+  const cardsEl = hudEl.querySelector("#hub-cards");
+  const onCardClick = (e) => {
+    const btn = e.target.closest(".hub-card");
+    if (!btn) return;
+    e.stopPropagation();
+    audio.unlock();
+    audio.playPop(1.15);
+    onOpenGame(btn.dataset.game);
+  };
+  cardsEl.addEventListener("pointerdown", (e) => e.stopPropagation());
+  cardsEl.addEventListener("click", onCardClick);
 
-  for (const g of FLAGSHIP_GAMES) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "anime-game-card";
-    btn.dataset.gameKey = g.key;
-    btn.innerHTML = `
-      <div class="card-art-wrap">
-        <img src="${g.art}" alt="${g.title}" decoding="async" />
-        <span class="card-age-tag ${g.ageClass}">${g.age}</span>
-      </div>
-      <div class="card-meta">
-        <div class="card-title">${g.title}</div>
-        <div class="card-desc">${g.desc}</div>
-      </div>
-    `;
-    btn.addEventListener("pointerdown", (e) => e.stopPropagation());
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      audio?.playTap?.();
-      onOpenGame?.(g.key);
+  // Raycast petting on 3D canvas
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const onCanvasDown = (e) => {
+    if (e.target !== domElement) return;
+    const rect = domElement.getBoundingClientRect();
+    ndc.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+    ndc.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+
+    for (const c of clickables) {
+      const hits = raycaster.intersectObject(c.obj, true);
+      if (hits.length > 0) {
+        audio.unlock();
+        audio.playBoing(c.name === "shiba" ? 1.15 : 1.0);
+        audio.playVoice(c.voice);
+        const pos = new THREE.Vector3();
+        c.obj.getWorldPosition(pos);
+        pos.y += c.name === "vivi" ? 1.25 : 0.72;
+        particles.spawnBurst(pos, { kind: c.kind, count: 14, spread: 1.3, upSpeed: 1.9, size: 0.24 });
+        if (c.name === "vivi") {
+          vivi.playEmote(Math.random() > 0.5 ? "Clapping" : "Jump", { mood: "happy", moodWeight: 0.85, duration: 2.4 });
+        } else {
+          tweens.jellyBounce(c.obj, c.baseScale, 0.22, 0.52);
+          vivi.playEmote("Clapping", { mood: "happy", moodWeight: 0.72, duration: 2.0 });
+        }
+        return;
+      }
+    }
+  };
+  domElement.addEventListener("pointerdown", onCanvasDown);
+
+  function resize(w, h) {
+    const isPortrait = w / Math.max(1, h) < 0.85;
+    fitResponsiveCamera(camera, w, h, {
+      target: new THREE.Vector3(0.15, isPortrait ? 0.52 : 0.68, 0.0),
+      halfW: isPortrait ? 2.02 : 2.35,
+      halfH: isPortrait ? 1.55 : 1.25,
+      fov: 34,
+      elevation: 0.16,
+      minDist: isPortrait ? 4.85 : 3.9,
+      portraitOffsetY: -0.18,
     });
-    deck.appendChild(btn);
   }
-
-  let destroyed = false;
+  resize(width, height);
 
   return {
     scene,
     camera,
-    resize: applyFraming,
+    resize,
     update(dt, elapsed) {
-      if (destroyed) return;
-      controls.update();
-      if (canopyPivot) {
-        canopyPivot.rotation.z = Math.sin(elapsed * 1.1) * 0.035;
-        canopyPivot.rotation.x = Math.cos(elapsed * 0.85) * 0.025;
-      }
-      for (const h of heroes) {
-        updateAnimeCharacterRig(h.rig, dt, elapsed, ctx.pointerNdc);
-      }
-      petals.update(dt, elapsed);
-      bursts.update(dt);
+      vivi.update(dt, elapsed, { audio, pointerNdc });
+      clouds.update(dt, elapsed);
+      particles.update(dt, elapsed);
+      tweens.update(dt);
+
+      // Gentle joyful breathing & bobbing on our 3 Sanrio animal friends
+      shiba.position.y = Math.abs(Math.sin(elapsed * 2.4)) * 0.035;
+      shiba.rotation.z = Math.sin(elapsed * 1.9) * 0.04;
+      kimonoCat.position.y = Math.abs(Math.sin(elapsed * 2.1 + 1.1)) * 0.03;
+      kimonoCat.rotation.z = Math.sin(elapsed * 1.6 + 0.7) * 0.035;
+      tabbyCat.position.y = Math.abs(Math.sin(elapsed * 2.6 + 2.2)) * 0.04;
     },
     dispose() {
-      destroyed = true;
-      unbindPtr();
-      controls.dispose();
+      clearTimeout(welcomeTimer);
+      domElement.removeEventListener("pointerdown", onCanvasDown);
+      cardsEl.removeEventListener("click", onCardClick);
+      vivi.dispose();
+      particles.dispose();
+      tweens.clear();
     },
   };
 }

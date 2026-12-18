@@ -1,5 +1,5 @@
 /**
- * KidsGames v13.0 — 晴空櫻丘小鎮 (Japanese Anime 3D Edition)
+ * KidsGames v14.0 — 晴空櫻丘小鎮 (VRoid VRM + Sanrio × Animal Crossing 3D Edition)
  * Main Application Entry Point:
  *   - Hash Routing: #hub | #garden | #onsen | #bento | #postman
  *   - Parent Settings Gate (Hold 2.2s), Eye-Care Warm Mode, Bedtime Starry Wind-Down Timer
@@ -14,7 +14,7 @@ import { createOnsenScene } from "./scenes/onsenScene.js";
 import { createBentoScene } from "./scenes/bentoScene.js";
 import { createPostmanScene } from "./scenes/postmanScene.js";
 
-const APP_VERSION = "v13.0";
+const APP_VERSION = "v14.0";
 
 const SCENE_FACTORIES = {
   hub:     createHubScene,

@@ -16,6 +16,8 @@ export class AnimeAudioEngine {
     this.lru = new Map(); // key -> AudioBuffer
     this.decodeQueue = Promise.resolve();
     this.activeVoiceSource = null;
+    this.analyser = null;
+    this._analyserData = null;
     this.lullabyTimer = null;
   }
 
@@ -24,11 +26,28 @@ export class AnimeAudioEngine {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       this.ctx = new AC();
+      try {
+        this.analyser = this.ctx.createAnalyser();
+        this.analyser.fftSize = 256;
+        this._analyserData = new Uint8Array(this.analyser.frequencyBinCount);
+      } catch {}
     }
     if (this.ctx.state === "suspended") {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  getVoiceLevel() {
+    if (!this.activeVoiceSource || !this.analyser || !this._analyserData) return 0;
+    this.analyser.getByteTimeDomainData(this._analyserData);
+    let sum = 0;
+    for (let i = 0; i < this._analyserData.length; i++) {
+      const v = (this._analyserData[i] - 128) / 128;
+      sum += v * v;
+    }
+    const rms = Math.sqrt(sum / this._analyserData.length);
+    return Math.min(1, rms * 4.5);
   }
 
   unlock() {
@@ -86,7 +105,12 @@ export class AnimeAudioEngine {
         const gain = ctx.createGain();
         gain.gain.value = 0.95;
         src.connect(gain);
-        gain.connect(ctx.destination);
+        if (this.analyser) {
+          gain.connect(this.analyser);
+          this.analyser.connect(ctx.destination);
+        } else {
+          gain.connect(ctx.destination);
+        }
         src.start(0);
         this.activeVoiceSource = src;
         src.onended = () => {

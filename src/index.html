@@ -1,146 +1,145 @@
-<!DOCTYPE html>
-<html lang="zh-Hant-TW">
+<!doctype html>
+<html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="櫻丘樂園" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="theme-color" content="#9edaff" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#5AB5F0" />
-  <title>晴空櫻丘小鎮 — 日系動漫 3D 繪本樂園</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>晴空櫻丘小鎮 — 日系動漫童話樂園 (2–5歲)</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div id="app" class="app-root">
-    <!-- Single Mobile-Hardened Three.js Anime NPR WebGL Stage (NEVER display:none!) -->
-    <div id="three-mount" class="three-mount stage-active"></div>
-    <div id="three-hud" class="three-hud"></div>
-
-    <!-- Instant Anime Loading Splash -->
-    <div id="splash" class="splash">
-      <div class="splash-card">
-        <img src="./icons/icon-192.png" alt="晴空櫻丘小鎮" class="splash-icon" />
-        <div class="splash-title">晴空櫻丘小鎮</div>
-        <div class="splash-sub">日系動漫 3D 繪本準備中…</div>
+  <!-- Splash Screen -->
+  <div id="splash" class="splash" aria-live="polite">
+    <div class="splash-card">
+      <div class="splash-flower" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="60" height="60">
+          <circle cx="32" cy="16" r="11" fill="#ffb3cd" stroke="#5c4033" stroke-width="2.5"/>
+          <circle cx="47" cy="27" r="11" fill="#ffb3cd" stroke="#5c4033" stroke-width="2.5"/>
+          <circle cx="41" cy="45" r="11" fill="#ffb3cd" stroke="#5c4033" stroke-width="2.5"/>
+          <circle cx="23" cy="45" r="11" fill="#ffb3cd" stroke="#5c4033" stroke-width="2.5"/>
+          <circle cx="17" cy="27" r="11" fill="#ffb3cd" stroke="#5c4033" stroke-width="2.5"/>
+          <circle cx="32" cy="32" r="11" fill="#ffe175" stroke="#5c4033" stroke-width="2.5"/>
+          <circle cx="28.5" cy="31" r="1.5" fill="#5c4033"/>
+          <circle cx="35.5" cy="31" r="1.5" fill="#5c4033"/>
+          <path d="M29.5 34.5q2.5 2.5 5 0" fill="none" stroke="#5c4033" stroke-width="2" stroke-linecap="round"/>
+        </svg>
       </div>
+      <h2>晴空櫻丘小鎮</h2>
+      <p>正在準備動漫小夥伴與櫻花花園…</p>
+      <div class="splash-bar"><div class="splash-bar-fill"></div></div>
     </div>
+  </div>
 
-    <!-- Floating Anime Top Controls (ZERO backdrop-filter over WebGL!) -->
-    <header class="top-bar" aria-label="遊戲控制列">
-      <button id="btn-home" class="fab-btn fab-home hidden" type="button" aria-label="回到晴空櫻丘小鎮">
-        <svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
-          <path d="M10 31 L32 12 L54 31 Z" fill="#EC6F66" stroke="#452C24" stroke-width="3.4" stroke-linejoin="round"/>
-          <path d="M17 30 V50 C17 52.5 19 54 21.5 54 H42.5 C45 54 47 52.5 47 50 V30 Z" fill="#FFFDF6" stroke="#452C24" stroke-width="3.4" stroke-linejoin="round"/>
-          <path d="M26 54 V39 C26 36.5 28.5 34.8 32 34.8 C35.5 34.8 38 36.5 38 39 V54 Z" fill="#E6A872" stroke="#452C24" stroke-width="2.8"/>
-          <circle cx="32" cy="23.5" r="3.6" fill="#FFE066" stroke="#452C24" stroke-width="2.2"/>
-        </svg>
-      </button>
+  <!-- 3D WebGL Stage (AGENTS.md: never display:none, toggle via .stage-active/.stage-hidden!) -->
+  <div id="three-mount" class="stage-layer stage-active"></div>
+  <div id="three-hud" class="hud-layer"></div>
 
-      <div id="timer-badge" class="timer-badge hidden" aria-live="polite">
-        <span class="timer-dot"></span>
-        <span id="timer-text">10:00</span>
+  <!-- Floating Home Button (Cute Animal Crossing Cottage SVG) -->
+  <button id="btn-home" class="fab-btn fab-home hidden" aria-label="回到晴空櫻丘小鎮">
+    <svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true">
+      <polygon points="24,8 7,23 41,23" fill="#ff7c98" stroke="#5c4033" stroke-width="2.8" stroke-linejoin="round"/>
+      <rect x="12" y="23" width="24" height="16" rx="4" fill="#fff8eb" stroke="#5c4033" stroke-width="2.8"/>
+      <rect x="20" y="28" width="8" height="11" rx="2.5" fill="#e5ab6e" stroke="#5c4033" stroke-width="2.2"/>
+    </svg>
+  </button>
+
+  <!-- Bedtime Countdown Pill -->
+  <div id="timer-badge" class="timer-badge hidden">
+    <span class="timer-dot"></span>
+    <span id="timer-text">15:00</span>
+  </div>
+
+  <!-- Floating Parent Gate Button (Hold 2.2s) -->
+  <button id="btn-parent" class="fab-btn fab-parent" aria-label="家長設定（長按 2 秒）">
+    <svg class="hold-ring" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,136,171,0.28)" stroke-width="4" />
+      <circle id="parent-ring-progress" cx="32" cy="32" r="28" fill="none" stroke="#ff7a9f" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="176" transform="rotate(-90 32 32)" />
+    </svg>
+    <svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true">
+      <circle cx="24" cy="24" r="7" fill="#ffe28a" stroke="#5c4033" stroke-width="2.6"/>
+      <path d="M24 9v4M24 35v4M9 24h4M35 24h4M13.4 13.4l2.8 2.8M31.8 31.8l2.8 2.8M34.6 13.4l-2.8 2.8M16.2 31.8l-2.8 2.8" stroke="#5c4033" stroke-width="3.2" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <div id="parent-hint" class="parent-hint">長按 2 秒開啟家長設定</div>
+
+  <!-- Warm Eye-Care Filter Overlay -->
+  <div id="eyecare-overlay" class="eyecare-overlay" aria-hidden="true"></div>
+
+  <!-- Parent Settings & Credits Modal -->
+  <div id="parent-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="parent-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="parent-modal-title">家長設定 <span id="app-version-tag" class="version-pill">v14.0</span></h2>
+        <button id="btn-close-parent" class="modal-close" aria-label="關閉">✕</button>
       </div>
-
-      <!-- Parent Settings Gate (Hold 2.2s to open) -->
-      <button id="btn-parent" class="fab-btn fab-parent" type="button" aria-label="家長設定（長按開啟）">
-        <svg class="hold-ring" viewBox="0 0 64 64" aria-hidden="true">
-          <circle class="hold-ring-bg" cx="32" cy="32" r="28" />
-          <circle id="parent-ring-progress" class="hold-ring-fg" cx="32" cy="32" r="28" />
-        </svg>
-        <svg viewBox="0 0 32 32" width="25" height="25" aria-hidden="true">
-          <path d="M16 4.5 L18 7.4 C19.1 7.6 20.1 8 21 8.6 L24.2 7.5 L26.2 10.9 L23.8 13.4 C24 14.3 24.1 15.1 24.1 16 C24.1 16.9 24 17.7 23.8 18.6 L26.2 21.1 L24.2 24.5 L21 23.4 C20.1 24 19.1 24.4 18 24.6 L16 27.5 L14 24.6 C12.9 24.4 11.9 24 11 23.4 L7.8 24.5 L5.8 21.1 L8.2 18.6 C8 17.7 7.9 16.9 7.9 16 C7.9 15.1 8 14.3 8.2 13.4 L5.8 10.9 L7.8 7.5 L11 8.6 C11.9 8 12.9 7.6 14 7.4 Z" fill="#F2D49B" stroke="#452C24" stroke-width="2" stroke-linejoin="round"/>
-          <circle cx="16" cy="16" r="4.1" fill="#FFFDF6" stroke="#452C24" stroke-width="2"/>
-        </svg>
-      </button>
-    </header>
-
-    <div id="parent-hint" class="parent-hint" role="status" aria-live="polite">
-      長按 2.2 秒開啟家長設定
-    </div>
-
-    <!-- Warm Eye-Care Filter -->
-    <div id="eyecare-overlay" class="eyecare-overlay" aria-hidden="true"></div>
-
-    <!-- Anime Starry Bedtime Wind-Down Overlay ("晚安月亮模式") -->
-    <div id="bedtime-overlay" class="bedtime-overlay hidden" role="dialog" aria-modal="true" aria-label="晚安休息時間">
-      <img src="./art/bg_bedtime_anime.webp" alt="晚安豆柴與小貓咪" class="bedtime-bg" loading="lazy" decoding="async" />
-      <div class="bedtime-caption">
-        <h2 class="bedtime-title">天黑囉，豆柴和小貓咪去睡覺了</h2>
-        <p class="bedtime-sub">明天再來晴空櫻丘小鎮玩喔，晚安</p>
-      </div>
-      <button id="btn-bedtime-unlock" class="bedtime-unlock-btn" type="button">
-        <svg class="hold-ring" viewBox="0 0 64 64" aria-hidden="true">
-          <circle class="hold-ring-bg" cx="32" cy="32" r="28" />
-          <circle id="bedtime-ring-progress" class="hold-ring-fg" cx="32" cy="32" r="28" />
-        </svg>
-        <span>長按解鎖</span>
-      </button>
-    </div>
-
-    <!-- Parent Settings Modal -->
-    <div id="parent-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="parent-modal-title">
-      <div class="modal-card">
-        <div class="modal-header">
-          <h2 id="parent-modal-title">家長設定 <small id="app-version-tag">v13.0</small></h2>
-          <button id="btn-close-parent" class="modal-close" type="button" aria-label="關閉">✕</button>
+      <div class="modal-body">
+        <div class="setting-row">
+          <div>
+            <strong>遊戲音效</strong>
+            <small>水滴、泡泡與歡呼鈴聲</small>
+          </div>
+          <label class="switch"><input id="toggle-sfx" type="checkbox" checked /><span></span></label>
         </div>
-
-        <div class="modal-body">
-          <div class="setting-row">
-            <div class="setting-info">
-              <div class="setting-name">日系動漫互動音效</div>
-              <div class="setting-desc">溫潤水花、柔萌泡泡、木橋清脆聲與療癒風鈴和弦</div>
-            </div>
-            <label class="switch">
-              <input id="toggle-sfx" type="checkbox" checked />
-              <span class="slider"></span>
-            </label>
+        <div class="setting-row">
+          <div>
+            <strong>國語語音引導</strong>
+            <small>台灣國語小姊姊配音與嘴型同步</small>
           </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <div class="setting-name">台灣中文角色語音引導</div>
-              <div class="setting-desc">小花、豆柴、小梅與咪醬的溫柔互動配音與鼓勵</div>
-            </div>
-            <label class="switch">
-              <input id="toggle-voice" type="checkbox" checked />
-              <span class="slider"></span>
-            </label>
+          <label class="switch"><input id="toggle-voice" type="checkbox" checked /><span></span></label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong>暖色護眼模式</strong>
+            <small>柔和濾藍光保護幼兒雙眼</small>
           </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <div class="setting-name">護眼柔和暖色調</div>
-              <div class="setting-desc">降低藍光刺激，夜間與長時間遊玩更舒適</div>
-            </div>
-            <label class="switch">
-              <input id="toggle-eyecare" type="checkbox" />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-block">
-            <div class="setting-name">溫柔收尾定時（晚安星空繪本）</div>
-            <div class="setting-desc">時間到時進入手繪星空晚安畫面並播放柔和搖籃曲</div>
-            <div class="timer-options" id="timer-options">
-              <button class="chip-btn active" data-minutes="0" type="button">關閉</button>
-              <button class="chip-btn" data-minutes="5" type="button">5 分鐘</button>
-              <button class="chip-btn" data-minutes="10" type="button">10 分鐘</button>
-              <button class="chip-btn" data-minutes="15" type="button">15 分鐘</button>
-              <button class="chip-btn chip-night" data-minutes="-1" type="button">立即晚安</button>
-            </div>
-          </div>
-
-          <div class="ipad-tip">
-            <strong>iPad / iPhone 全螢幕小秘訣：</strong>
-            在 Safari 點「分享」→「<strong>加入主畫面</strong>」，以 60fps 全螢幕獨立 App 模式離線暢玩！
+          <label class="switch"><input id="toggle-eyecare" type="checkbox" /><span></span></label>
+        </div>
+        <div class="setting-block">
+          <strong>睡前防沉迷倒數計時</strong>
+          <div id="timer-options" class="chip-grid">
+            <button class="chip-btn active" data-minutes="0">關閉</button>
+            <button class="chip-btn" data-minutes="10">10 分鐘</button>
+            <button class="chip-btn" data-minutes="15">15 分鐘</button>
+            <button class="chip-btn" data-minutes="20">20 分鐘</button>
+            <button class="chip-btn" data-minutes="-1">立即晚安</button>
           </div>
         </div>
+        <details class="credits-box">
+          <summary>3D 角色與素材授權致謝（CC0 / CC-BY 4.0 / Pixiv）</summary>
+          <ul>
+            <li><strong>VRM 動漫角色</strong>：Pixiv VRoid Studio 官方範例（<code>AvatarSample_A</code>，Pixiv 範例授權；<code>Vivi</code>、<code>Sendagaya Shino</code>、<code>Sakurada Fumiriya</code>，CC0）</li>
+            <li><strong>骨架動作 (.vrma)</strong>：Pixiv ChatVRM 與 TK256 vrm-viewer（MIT）</li>
+            <li><strong>手繪柴犬</strong>：「Shiba」by <code>zixisun02</code>（CC-BY 4.0）</li>
+            <li><strong>和服小貓／橘貓</strong>：「Lowpoly Kimono cat」「Lowpoly cat NPC」by <code>Khyoocumber</code>（CC-BY 4.0）</li>
+            <li><strong>溫泉小黃鴨</strong>：「Yellow rubber duck」by <code>sanch_aozz</code>（CC-BY 4.0）</li>
+            <li><strong>便當料理</strong>：「Sushi-bowl」by <code>7thFlare</code>、「Anime Salmon Sushi」by <code>capstankai</code>、「Strawberry cake」by <code>Polybyheart</code>、「Sushi」by <code>Just8</code>（CC-BY 4.0）</li>
+            <li><strong>日式郵筒／信件／造景</strong>：「Japanese mailbox」by <code>Lisov1k</code>、「letter」by <code>Yuxun11</code>、「Torii / Japanese Lantern」by <code>Deerex</code>、「Stylized Japanese Well」by <code>Crusenho</code>（CC-BY 4.0）、「Bamboo」by <code>1-3D.com</code>（CC-BY-SA 4.0）</li>
+            <li><strong>童話小屋與櫻花樹</strong>：KayKit Medieval Hexagon Pack &amp; Quaternius Stylized Nature（CC0）</li>
+          </ul>
+        </details>
       </div>
+    </div>
+  </div>
+
+  <!-- Bedtime Starry Wind-Down Overlay -->
+  <div id="bedtime-overlay" class="bedtime-overlay hidden" role="dialog" aria-modal="true">
+    <img class="bedtime-bg" src="./art/bg_bedtime_anime.webp" alt="櫻丘小鎮晚安星空" loading="lazy" />
+    <div class="bedtime-card">
+      <h2>小鎮朋友都要睡覺囉</h2>
+      <p>今天玩得好開心，明天太陽出來我們再一起種櫻花、做便當吧！</p>
+      <button id="btn-bedtime-unlock" class="bedtime-unlock-btn">
+        <svg class="hold-ring" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="4" />
+          <circle id="bedtime-ring-progress" cx="32" cy="32" r="28" fill="none" stroke="#ffd966" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="176" transform="rotate(-90 32 32)" />
+        </svg>
+        <span>家長長按解鎖</span>
+      </button>
     </div>
   </div>
 

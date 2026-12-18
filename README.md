@@ -1,53 +1,59 @@
-# 🌸 晴空櫻丘小鎮 — 日系動漫 3D 繪本樂園（KidsGames v13.0）
+# 🌸 晴空櫻丘小鎮 — 日系動漫 VRM × 療癒童話 3D 樂園（KidsGames v14.0）
 
-專為 **2–5 歲幼兒與學齡前孩子** 全面重做打造的 **日系動漫三渲二（NPR Cel Shading）旗艦 3D 互動繪本樂園**，部署於 GitHub Pages（PWA 支援 iPad / iPhone 全螢幕離線暢玩）：
-👉 **線上試玩**：https://pkbdemo.github.io/KidsGames/
+專為 **2–5 歲幼兒與學齡前孩子** 打造的 **日系動漫 VRM（`@pixiv/three-vrm` MToon 賽璐珞著色）＋ 三麗鷗／動森療癒粉彩風格 3D 互動網頁樂園**，部署於 GitHub Pages（PWA 支援 iPad / iPhone 離線與主畫面全螢幕遊玩）：
 
----
-
-## ✨ v13.0 全新日系三渲二（Blender NPR ➔ Three.js `MeshToonMaterial`）架構
-
-徹底刪除舊版 13 款遊戲與生硬球柱模型，改以 **4 款旗艦級全新玩法** 搭配完整動漫製作管線從頭打造：
-
-1. **Blender 4.0 建模、UV 繪製與球體法線轉移（`DATA_TRANSFER` Apply）**：
-   - 4 位全新精雕日系 Q 版角色（**小花 Hana**、**豆柴 Mame**、**小梅 Ume**、**咪醬 Mikan**），擁有圓潤臉頰與尖巧下巴、分層弧形瀏海髮片、獨立浮動眼球／眼白／睫毛／眉毛／眨眼眼皮網格。
-   - 臉部與瀏海套用 **`DATA_TRANSFER` 修改器** 自光滑球體轉移客製平滑法線並 **`Apply` 烘焙進 `.glb`**，徹底消除 3D 鼻翼與眼窩鋸齒陰影。
-   - 套用 `Solidify` 修改器（`use_flip_normals=True`, `offset=1.0`, `use_rim=False`）產生乾淨暖棕色手繪描邊，並提供 EEVEE `Standard`＋`Diffuse BSDF → Shader to RGB → Constant ColorRamp` 預覽驗證（[`blender/lib/eevee_preview.py`](blender/lib/eevee_preview.py)）。
-   - 手繪無縫動漫貼圖（草地、檜木、石板、紅瓦、水波、臉部腮紅、雙層光澤虹膜、柴犬／三花貓毛色與便當料理）完整 UV 展開並壓縮封裝至 `.glb`。
-2. **Three.js 賽璐珞即時渲染與視線追蹤**：
-   - 透過官方 `GLTFLoader` 載入 `.glb`，遍歷所有材質替換為分層級 **`THREE.MeshToonMaterial`**（`skin / hair / cloth / wood / stone / foliage / water / shiny` 專屬 `NearestFilter` 階梯 `gradientMap` ＋ 色相陰影著色與動漫輪廓光）。
-   - 搭配單一明確方向光（`THREE.DirectionalLight`）與 34° 長焦壓縮鏡頭、手繪新海誠／吉卜力天空與窗景、安全邊界 `OrbitControls`，以及即時滑鼠／觸控**頭部與浮動虹膜視線追蹤（Gaze Tracking）**。
-3. **行動端 WebGL2 防崩潰與台灣中文語音**：
-   - 嚴格遵守 `AGENTS.md`（零 ShadowMap、零 `backdrop-filter`、行動像素比上限、序列化 LRU 語音快取、Network-First Service Worker），並全新錄製 24 句台灣中文角色互動配音。
+👉 **線上遊玩**：https://pkbdemo.github.io/KidsGames/
 
 ---
 
-## 🎮 晴空櫻丘小鎮與 4 款旗艦級全新遊戲
+## ✨ v14.0 核心架構升級
 
-| 館別 | 路由 | 遊戲名稱 | 全新互動玩法 |
+全面淘汰舊版程式化基礎幾何體角色，改用標準 **VRoid VRM 日系動漫角色** 與 **藝術家製作＋Blender 細分手繪的三麗鷗／動森等級 3D 場景道具**：
+
+1. **日系動漫 VRM 角色與骨架動畫（`@pixiv/three-vrm` + `@pixiv/three-vrm-animation`）**
+   - 內建 4 位官方 Pixiv VRoid Sample 動漫角色（**小梅 Ume**、**花花姊姊 Hana**、**靜香姊姊 Shino**、**晴空哥哥 Sora**），採用原生 **MToon 賽璐珞光影與描邊**。
+   - 搭配 9 套 MIT 授權 `.vrma` 骨架動作（`idle_loop`、`Clapping`、`Jump`、`Blush`、`Goodbye`、`LookAround`、`Relax`、`Surprised`、`Thinking`），整合自動眨眼、觸控／游標視線追蹤（`lookAt`）、物理裙襬／髮絲 `SpringBone` 第 0 幀重置，以及結合 Web Audio `AnalyserNode` 的 **台灣中文配音即時嘴型同步（Lip-Sync）**。
+   - 單場景嚴格僅載入 **1 位 VRM（約 5 MB）** 與輕量化 `.glb` 道具，避免手機與 iPad 記憶體尖峰。
+2. **三麗鷗／動森風格 3D 世界與道具**
+   - 精選開放授權可愛手繪 3D 動物（圓滾滾柴犬豆豆、和服小貓、橘貓、黃色小鴨）、日式溫泉／小鎮建築、壽司與蛋糕模型，搭配 Blender 4.0 Catmull-Clark 細分與手繪貼圖製作的圓潤微笑飯糰、三色糰子、木製便當盒、小花灑水壺、笑臉花朵、檜木浴桶、頭頂毛巾、黃金柚子與 3D 郵差帽（透過骨骼掛點綁定於晴空哥哥頭部）。
+   - 無縫 3D 漸層動漫天空球搭配匹配 `FogExp2` 霧氣與起伏粉彩草丘，取代 2D 背景與 3D 地面的硬斷層；採統一的動森風格暖奶油對話氣泡與無濾鏡粉彩 SVG 工具列。
+3. **行動端 WebGL2 與 PWA 穩定性（符合 `AGENTS.md`）**
+   - 零即時 GPU ShadowMap（全面改用烘焙柔光接觸陰影）、零 `backdrop-filter: blur()`、行動端關閉雙畫布 4× MSAA 與像素比上限保護（手機 ≤ 1.5、平板 ≤ 2.0）、單線程 LRU 語音快取（上限 12 筆）、Network-First Service Worker（`sakura-anime-3d-v14-0`），並內建家長設定（音效／國語配音／暖色護眼／防沉迷晚安倒數與版本號顯示）。
+
+---
+
+## 🎮 5 大場景與適齡互動玩法
+
+| 適齡 | 路由 | 場景名稱 | 主角與玩法說明 |
 | :--- | :--- | :--- | :--- |
-| **大廳** | `#hub` | **晴空櫻丘小鎮** | 4 位動漫主角全員登場、滑鼠／手指視線追蹤、點擊歡呼互動與 4 張手繪動漫插畫入口卡 |
-| **2–3歲** | `#garden` | **🌸 櫻花小園丁** | 點土堆播種 ➔ 黃銅澆水壺凌空傾斜灑水 ➔ 5 種精雕花朵（櫻花、向日葵、鬱金香、紫陽花、風鈴草）盛開招來 3D 蝴蝶 |
-| **2–3歲** | `#onsen` | **🛁 溫泉小柴犬** | 檜木溫泉泡湯儀式：海綿抹滿 Q 彈泡泡 ➔ 木瓢溫水沖洗 ➔ 暖風吹蓬蓬 ➔ 切換溫泉毛巾柚子／櫻花冠／小黃鴨頭飾 |
-| **4–5歲** | `#bento` | **🍱 可愛便當職人** | 視覺圖示「客製訂單」＋「自由創作」雙模式，將熊貓／貓咪飯糰、玉子燒、章魚香腸、炸蝦、草莓等 8 款美食擺入木便當盒 |
-| **4–5歲** | `#postman` | **🐾 貓咪郵差送信去** | 5 關日系運河旋轉小橋解謎：點擊旋轉和風木橋連通道路，看三花貓咪醬小跑過橋收集愛心信件送給豆柴鄰居 |
+| **大廳** | `#hub` | **晴空櫻丘小鎮** | **小梅**揮手迎賓，柴犬豆豆、和服小貓與橘貓圍繞櫻花廣場（可點擊互動跳躍撒花），搭配 4 張動漫繪本入口卡 |
+| **2–3 歲** | `#garden` | **🌸 櫻花小園丁** | **花花姊姊**陪伴種花：點選花盆播種 ➔ 戴著小花的粉彩灑水壺凌空澆水 ➔ 盛開笑臉櫻花、鬱金香與向日葵 |
+| **2–3 歲** | `#onsen` | **🛁 溫泉小柴犬** | **靜香姊姊**與檜木溫泉：幫柴犬豆豆搓滿蓬鬆泡泡 ➔ 溫水沖亮晶晶 ➔ 頭頂折疊溫泉毛巾 ➔ 放入 4 顆黃金柚子與小黃鴨泡湯 |
+| **4–5 歲** | `#bento` | **🍱 可愛便當職人** | **小梅**在開窗櫻花廚房製作便當：提供「點餐任務」與「自由創作」雙模式，為柴犬／和服小貓／橘貓客人擺入微笑飯糰、鮭魚壽司、海苔壽司、微笑壽司碗、三色糰子與草莓蛋糕 |
+| **4–5 歲** | `#postman` | **📮 晴空郵差送信去** | 戴上 3D 郵差帽的**晴空哥哥**與橘貓搭檔，辨認屋頂顏色與動物住戶（紅屋頂和服小貓、藍屋頂柴犬、黃屋頂小鴨），將漂浮櫻花信投入對應的日式郵筒 |
 
 ---
 
-## 🛠️ 本地重建指令
+## 🛠️ 本地開發與建置
 
 ```bash
-# 1. 重建手繪 UV 貼圖與台灣中文語音
-python3 blender/scripts/paint_anime_textures.py
-python3 blender/scripts/gen_voices.py
-
-# 2. 使用 Blender 4.0 建模、Apply 球體法線轉移並匯出全部 33 個 .glb
-blender --background --python blender/build_all.py
-
-# 3. 驗證 Blender EEVEE Standard ColorRamp 角色渲染預覽
-xvfb-run -a blender --background --python blender/lib/eevee_preview.py
-
-# 4. 建置 Vite 正式版至根目錄（GitHub Pages 直接發佈）
+# 安裝依賴
 npm install
+
+# 啟動本地開發伺服器
+npm run dev
+
+# 建置正式版（輸出 index.html 與 assets/ 至根目錄供 GitHub Pages 直接提供）
 npm run build
 ```
+
+如需重新優化 VRM、重新封裝道具或以 Blender 重建三麗鷗圓潤道具，可參考 `scripts/` 目錄下的自動化腳本：
+- `scripts/optimize_vrms.py`：壓縮 VRM 貼圖尺寸與格式
+- `scripts/pack_props.py`：以 Blender 4.0 正規化並封裝單檔 `.glb` 道具
+- `scripts/build_sanrio_props.py`：以 Blender 4.0 Catmull-Clark Subsurf 與手繪表情貼圖生成客製主角道具
+
+---
+
+## 📜 授權與第三方素材致謝
+
+本專案所使用的 VRM 官方範例角色、MIT 骨架動畫、CC0 建築與 CC-BY 4.0 3D 模型皆完整列於 [`CREDITS.md`](CREDITS.md)，同時亦可於網頁內 **「家長設定 → 3D 角色與素材授權致謝」** 直接檢視。
