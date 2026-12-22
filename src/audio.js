@@ -26,6 +26,12 @@ export const VOICE_LINES = {
   b_night: '晚安，小動物要睡覺囉。',
   s_dog: '小狗，汪汪汪！', s_cat: '小貓，喵喵喵！', s_pig: '小豬，齁齁齁！',
   s_cow: '小牛，哞哞哞！', s_sheep: '小羊，咩——咩——！',
+  // 晚安小鎮
+  t_start: '天黑了，要睡覺囉。', t_tap: '點一點窗戶，關燈囉。', t_last: '還有一盞燈。',
+  t_dog: '小狗，晚安。', t_cat: '小貓，晚安。', t_pig: '小豬，晚安。', t_cow: '小牛，晚安。',
+  t_sheep: '小羊，晚安。', t_duck: '小鴨，晚安。', t_rabbit: '小兔，晚安。', t_bear: '小熊，晚安。',
+  t_shh: '噓，睡著了。', t_done: '大家都睡著了。', t_next: '還有朋友沒睡喔。',
+  t_all: '整個小鎮都睡著了，晚安。',
 };
 const VOICE_CACHE_MAX = 12;
 
@@ -358,6 +364,25 @@ export class Sound {
     const t = this.now;
     this._tone(1500, t, { type: 'triangle', from: 880, glide: 0.07, vol: 0.16, dur: 0.14 });
     this._tone(1020, t + 0.15, { type: 'triangle', from: 1480, glide: 0.09, vol: 0.13, dur: 0.14 });
+  }
+
+  // light switch
+  click() {
+    if (!this._ready) return;
+    const t = this.now;
+    this._noise(t, { freq: 2400, q: 2, vol: 0.12, dur: 0.03 });
+    this._tone(420, t, { from: 620, glide: 0.03, vol: 0.09, dur: 0.07 });
+  }
+
+  // The town's lullaby, a few music-box notes at a time (i = 0..11).
+  musicBox(i, delay = 0) {
+    if (!this._ready) return;
+    const phrase = [[2, 3, 4], [3, 2, 0], [1, 2, 3], [2, 1, 1], [2, 3, 4], [5, 4, 3], [2, 3, 1], [0, 1, 0], [4, 5, 4], [3, 2, 3], [2, 1, 2], [1, 0, 0]][i % 12];
+    const t = this.now + delay;
+    phrase.forEach((n, k) => {
+      this._tone(PENTA[n], t + k * 0.36, { vol: 0.09, dur: 1.3, attack: 0.006 });
+      this._tone(PENTA[n] * 3, t + k * 0.36, { vol: 0.012, dur: 0.4, attack: 0.004 });
+    });
   }
 
   lullaby() {

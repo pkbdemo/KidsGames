@@ -1,4 +1,4 @@
-// The bath-time animals, front view, sitting. Everything is authored in units
+// The animals of the bath and the sleepy town, front view, sitting. Everything is authored in units
 // of the animal's height: origin = floor between the feet, head top ≈ -0.9.
 
 import { TAU } from './util.js';
@@ -6,6 +6,7 @@ import { TAU } from './util.js';
 const INK = '#2E2A3A';
 
 export const KINDS = ['dog', 'cat', 'pig', 'cow', 'sheep'];
+export const TOWNSFOLK = [...KINDS, 'duck', 'rabbit', 'bear'];
 
 const COAT = {
   dog: { body: '#EDBE82', shade: '#D9A263', belly: '#FFF1DC', ear: '#A8703F', acc: '#5FA9D6' },
@@ -13,6 +14,9 @@ const COAT = {
   pig: { body: '#FFBCC6', shade: '#F59FAE', belly: '#FFD6DB', ear: '#F59FAE', acc: '#FFD94A' },
   cow: { body: '#FFFAF2', shade: '#E6DCD0', belly: '#FFFFFF', ear: '#FFFAF2', acc: '#FF9234' },
   sheep: { body: '#FFF8EA', shade: '#EADFCB', belly: '#FFFDF6', ear: '#E8BF9C', acc: '#7CC66B' },
+  duck: { body: '#FFDB57', shade: '#F3B93C', belly: '#FFEDA6', ear: '#FFDB57', acc: '#FF7E8B' },
+  rabbit: { body: '#F7EEF0', shade: '#DDCDD6', belly: '#FFFFFF', ear: '#F7EEF0', acc: '#FF9FB2' },
+  bear: { body: '#BE8F68', shade: '#A17350', belly: '#F0D6B2', ear: '#A17350', acc: '#6FB6C9' },
 };
 const PATCH = '#6B5550';
 
@@ -212,8 +216,77 @@ export function drawHead(ctx, kind, o = {}) {
       mouth(ctx, o, -0.49, 0.8);
       break;
     }
+    case 'duck': {
+      ctx.fillStyle = K.body;
+      E(ctx, -0.035, -0.9, 0.03, 0.07, -0.5);
+      E(ctx, 0.035, -0.9, 0.03, 0.07, 0.5);
+      head(ctx, K);
+      eyes(ctx, o, -0.65, 0.15);
+      const m = o.mouth || 0;
+      ctx.fillStyle = '#E8772B';
+      E(ctx, 0, -0.545 + 0.035 * m, 0.085, 0.035 + 0.03 * m);
+      ctx.fillStyle = '#FF9A45';
+      E(ctx, 0, -0.57, 0.115, 0.042);
+      break;
+    }
+    case 'rabbit': {
+      for (const s of [-1, 1]) {
+        ctx.fillStyle = s < 0 ? K.body : K.shade;
+        E(ctx, s * 0.14, -0.97, 0.075, 0.2, s * 0.16);
+        ctx.fillStyle = '#FFBDC9';
+        E(ctx, s * 0.14, -0.97, 0.036, 0.14, s * 0.16);
+      }
+      head(ctx, K);
+      eyes(ctx, o, -0.64, 0.14);
+      ctx.fillStyle = '#FF8FA3';
+      E(ctx, 0, -0.56, 0.032, 0.022);
+      mouth(ctx, o, -0.515, 0.8);
+      break;
+    }
+    case 'bear': {
+      for (const s of [-1, 1]) {
+        ctx.fillStyle = K.ear;
+        C(ctx, s * 0.225, -0.83, 0.095);
+        ctx.fillStyle = K.belly;
+        C(ctx, s * 0.225, -0.825, 0.05);
+      }
+      head(ctx, K);
+      ctx.fillStyle = K.belly;
+      E(ctx, 0, -0.525, 0.13, 0.095);
+      eyes(ctx, o, -0.655, 0.135);
+      ctx.fillStyle = INK;
+      E(ctx, 0, -0.575, 0.045, 0.03);
+      mouth(ctx, o, -0.515, 0.9);
+      break;
+    }
   }
   if (o.acc) dress(ctx, kind, K.acc);
+}
+
+// A floppy nightcap; k = 0..1 pops it on. Sits on top of drawHead's head.
+export function drawNightcap(ctx, color, k = 1) {
+  if (k <= 0.01) return;
+  ctx.save();
+  ctx.translate(0.02, -0.8);
+  ctx.rotate(0.1);
+  ctx.scale(k, k);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(-0.2, 0.01);
+  ctx.quadraticCurveTo(-0.15, -0.24, 0.06, -0.26);
+  ctx.quadraticCurveTo(0.27, -0.25, 0.36, 0);
+  ctx.quadraticCurveTo(0.26, -0.09, 0.2, 0.01);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.5)';
+  for (const [x, y] of [[-0.07, -0.1], [0.07, -0.17], [0.13, -0.06]]) C(ctx, x, y, 0.02);
+  ctx.fillStyle = '#FFFBF2';
+  C(ctx, 0.36, 0.02, 0.05);
+  ctx.strokeStyle = '#FFFBF2';
+  ctx.lineWidth = 0.075;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-0.19, 0.02); ctx.quadraticCurveTo(0, -0.05, 0.19, 0.02); ctx.stroke();
+  ctx.restore();
 }
 
 function headPath(ctx) { ctx.beginPath(); ctx.ellipse(0, -0.62, 0.315, 0.265, 0, 0, TAU); }

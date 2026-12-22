@@ -49,12 +49,19 @@ LINES = [
     # Animal calls, acted by the same voice. 哞 is misread, so it is fed as 谋.
     ('s_dog', '小狗，汪汪汪！'), ('s_cat', '小猫，喵喵喵！'), ('s_pig', '小猪，齁齁齁！'),
     ('s_cow', '小牛，谋谋谋！'), ('s_sheep', '小羊，咩——咩——！'),
+    # 晚安小鎮
+    ('t_start', '天黑了，要睡觉啰。'), ('t_tap', '点一点窗户，关灯啰。'), ('t_last', '还有一盏灯。'),
+    ('t_dog', '小狗，晚安。'), ('t_cat', '小猫，晚安。'), ('t_pig', '小猪，晚安。'), ('t_cow', '小牛，晚安。'),
+    ('t_sheep', '小羊，晚安。'), ('t_duck', '小鸭，晚安。'), ('t_rabbit', '小兔，晚安。'), ('t_bear', '小熊，晚安。'),
+    ('t_shh', '嘘，睡着了。'), ('t_done', '大家都睡着了。'), ('t_next', '还有朋友没睡哦。'),
+    ('t_all', '整个小镇都睡着了，晚安。'),
 ]
 TARGET_RMS = 0.21
 GOOD_ENOUGH = 1.5
 # Wanted seconds per syllable. Short lines and goodnight are unhurried on purpose.
 PACE = {k: 0.35 for k in ('n1', 'n2', 'n3', 'n4', 'n5', 'seek1', 'night', 'b_night',
                           's_dog', 's_cat', 's_pig', 's_cow', 's_sheep')}
+PACE.update({k: 0.35 for k, _ in LINES if k.startswith('t_')})  # bedtime: slow
 PACE_DEFAULT = 0.27
 # The recogniser spells sentence-final particles in several interchangeable ways.
 PARTICLES = str.maketrans({'啦': '了', '咯': '啰', '喽': '啰', '囉': '啰', '喔': '哦', '噢': '哦'})
@@ -139,7 +146,7 @@ def main():
                   f'len={len(y) / sr:.2f}s off={off:.1f} heard={st.result.text}', flush=True)
             if key not in best or (not ok, off) < best[key][:2]:
                 best[key] = (not ok, off, t, len(y) / sr)
-                save(y, sr, os.path.join(a.out, key))
+                save(y * (0.75 if key.startswith('t_') else 1), sr, os.path.join(a.out, key))  # bedtime: softer
     failed = [k for k in best if best[k][0]]
     for key, (bad, off, t, sec) in best.items():
         print(f'{key:6s} take={t} ok={not bad} off={off:.1f} len={sec:.2f}s')

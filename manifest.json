@@ -1,7 +1,7 @@
 {
   "name": "鴨鴨樂園",
   "short_name": "鴨鴨樂園",
-  "description": "給 3 歲孩子的溫柔小遊戲：鴨鴨躲貓貓、動物洗澎澎。",
+  "description": "給 3 歲孩子的溫柔小遊戲：鴨鴨躲貓貓、動物洗澎澎、晚安小鎮。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

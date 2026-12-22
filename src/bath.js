@@ -893,37 +893,7 @@ function drawHand() {
   // rightmost first, so the hand rests beside the face rather than over it
   const t = targets().sort((a, b) => b.x - a.x)[0];
   if (show <= 0 || !t) return;
-  const cycle = (B.stepT * 1.15) % 1;
-  const press = Math.max(0, Math.sin(cycle * TAU)); // down, then up again
-  const { A } = L;
-  const ring = clamp((cycle - 0.2) / 0.7, 0, 1);
-  ctx.strokeStyle = '#FFD94A';
-  ctx.globalAlpha = show * (1 - ring);
-  ctx.lineWidth = A * 0.022;
-  ctx.beginPath(); ctx.arc(t.x, t.y, A * lerp(0.07, 0.2, ring), 0, TAU); ctx.stroke();
-  ctx.globalAlpha = show;
-  ctx.save();
-  const up = A * 0.075 * (1 - press);
-  ctx.translate(t.x + up * 0.7 + A * 0.015, t.y + up + A * 0.015);
-  ctx.rotate(-0.42);
-  ctx.scale(A * 0.27, A * 0.27);
-  const parts = [[-0.12, 0, 0.24, 0.66, 0.12], [-0.12, 0.38, 0.62, 0.48, 0.2], [0.07, 0.3, 0.2, 0.3, 0.1], [0.24, 0.34, 0.18, 0.3, 0.09]];
-  const thumb = () => { ctx.beginPath(); ctx.ellipse(-0.16, 0.58, 0.1, 0.2, -0.5, 0, TAU); };
-  ctx.strokeStyle = '#4A5666';
-  ctx.lineWidth = 0.09;
-  ctx.lineJoin = 'round';
-  for (const q of parts) { Art.roundRect(ctx, ...q); ctx.stroke(); }
-  thumb(); ctx.stroke();
-  ctx.fillStyle = '#FFFFFF';
-  for (const q of parts) { Art.roundRect(ctx, ...q); ctx.fill(); }
-  thumb(); ctx.fill();
-  ctx.fillStyle = '#FF9E8C'; // cuff
-  Art.roundRect(ctx, -0.08, 0.84, 0.54, 0.17, 0.07); ctx.stroke(); ctx.fill();
-  ctx.lineWidth = 0.035;
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(0.13, 0.42); ctx.lineTo(0.13, 0.56); ctx.moveTo(0.29, 0.44); ctx.lineTo(0.29, 0.56); ctx.stroke();
-  ctx.restore();
-  ctx.globalAlpha = 1;
+  Art.drawPointer(ctx, t.x, t.y, L.A, B.stepT, show);
 }
 
 function starPose() {

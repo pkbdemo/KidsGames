@@ -1,7 +1,7 @@
 // 鴨鴨樂園 service worker.
 // Network-first for everything (files are tiny and unhashed), cache as the
 // offline fallback. Bump CACHE_NAME on every release.
-const CACHE_NAME = 'duck-park-v16-1';
+const CACHE_NAME = 'duck-park-v17-0';
 const CORE = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const CORE = [
   './src/fx.js',
   './src/duck.js',
   './src/bath.js',
+  './src/town.js',
   './src/animals.js',
   './src/draw.js',
   './src/audio.js',
@@ -42,6 +43,21 @@ const CORE = [
   './voice/b_tickle.mp3',
   './voice/b_rinse.mp3',
   './voice/b_dry.mp3', './voice/b_last.mp3',
+  './voice/t_start.mp3',
+  './voice/t_tap.mp3',
+  './voice/t_last.mp3',
+  './voice/t_dog.mp3',
+  './voice/t_cat.mp3',
+  './voice/t_pig.mp3',
+  './voice/t_cow.mp3',
+  './voice/t_sheep.mp3',
+  './voice/t_duck.mp3',
+  './voice/t_rabbit.mp3',
+  './voice/t_bear.mp3',
+  './voice/t_shh.mp3',
+  './voice/t_done.mp3',
+  './voice/t_next.mp3',
+  './voice/t_all.mp3',
   './voice/b_clean1.mp3',
   './voice/b_clean2.mp3',
   './voice/b_all.mp3',

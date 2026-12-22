@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="鴨鴨樂園" />
-  <meta name="description" content="給 3 歲孩子的溫柔小遊戲：鴨鴨躲貓貓、動物洗澎澎。" />
+  <meta name="description" content="給 3 歲孩子的溫柔小遊戲：鴨鴨躲貓貓、動物洗澎澎、晚安小鎮。" />
   <title>鴨鴨樂園</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
@@ -28,6 +28,9 @@
       </button>
       <button id="card-bath" class="game-card" aria-label="開始玩動物洗澎澎">
         <canvas id="pic-bath" aria-hidden="true"></canvas><span>動物洗澎澎</span>
+      </button>
+      <button id="card-town" class="game-card" aria-label="開始玩晚安小鎮">
+        <canvas id="pic-town" aria-hidden="true"></canvas><span>晚安小鎮</span>
       </button>
     </div>
   </div>
@@ -57,20 +60,21 @@
   <div id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
     <div class="card">
       <header>
-        <h2 id="panel-title">家長設定 <span id="ver" class="ver">v16.1</span></h2>
+        <h2 id="panel-title">家長設定 <span id="ver" class="ver">v17.0</span></h2>
         <button id="btn-close" class="x" aria-label="關閉">✕</button>
       </header>
       <p class="about">
         <b>鴨鴨躲貓貓</b>：點一點水草和石頭，找出躲起來的小鴨，跟著姊姊數一數。<br />
         <b>動物洗澎澎</b>：點一點髒髒的動物，搓泡泡、沖水、擦乾，再聽姊姊學動物叫。<br />
+        <b>晚安小鎮</b>：點一點亮亮的窗戶，幫動物關燈睡覺。三條街都睡著就結束，適合睡前玩；想再玩一次就點月亮。<br />
         沒有失敗、沒有計時；孩子一陣子沒點到，畫面會自動提示。左上角的小房子可以換遊戲。
       </p>
       <label class="row"><span><b>音效</b><small>水滴、鴨叫、搓泡泡與歡呼</small></span><input id="opt-sfx" type="checkbox" /><i></i></label>
-      <label class="row"><span><b>國語語音</b><small>姊姊數小鴨、學動物叫與鼓勵（AI 語音）</small></span><input id="opt-voice" type="checkbox" /><i></i></label>
+      <label class="row"><span><b>國語語音</b><small>姊姊數小鴨、學動物叫、說晚安（AI 語音）</small></span><input id="opt-voice" type="checkbox" /><i></i></label>
       <label class="row"><span><b>環境音</b><small>小鳥、水聲與夜晚蟲鳴</small></span><input id="opt-amb" type="checkbox" /><i></i></label>
       <div class="block">
         <b>遊戲時間</b>
-        <small>兩款遊戲一起計算；時間到了，玩完這一輪就會睡覺</small>
+        <small>三款遊戲一起計算；時間到了，玩完這一輪就會睡覺</small>
         <div id="opt-limit" class="chips">
           <button data-min="0">不限</button>
           <button data-min="10">10 分</button>

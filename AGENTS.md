@@ -1,6 +1,6 @@
 # KidsGames 專案規範（AGENTS.md）
 
-本專案是**「鴨鴨樂園」**，給 3 歲孩子玩的兩款小遊戲：**「鴨鴨躲貓貓」**（找找、數數）和**「動物洗澎澎」**（搓泡泡、沖水、擦乾、學動物叫）。技術上是純靜態網頁：單一 Canvas 2D 舞台，沒有任何框架、圖片或音效檔（唯一的音檔是一組國語人聲短句），也不需要建置步驟。直接由 GitHub Pages 從 repo 根目錄提供，可安裝成 PWA 離線玩。
+本專案是**「鴨鴨樂園」**，給 3 歲孩子玩的三款小遊戲：**「鴨鴨躲貓貓」**（找找、數數）、**「動物洗澎澎」**（搓泡泡、沖水、擦乾、學動物叫）和**「晚安小鎮」**（關燈、說晚安，睡前玩）。技術上是純靜態網頁：單一 Canvas 2D 舞台，沒有任何框架、圖片或音效檔（唯一的音檔是一組國語人聲短句），也不需要建置步驟。直接由 GitHub Pages 從 repo 根目錄提供，可安裝成 PWA 離線玩。
 
 v14 以前的 PixiJS / Three.js / VRM 3D 架構已在 v15.0 全部移除。舊規範裡與 WebGL 相關的條目不再適用，新增功能時也**不要再引入 WebGL 引擎或大型素材**。
 
@@ -10,11 +10,12 @@ v14 以前的 PixiJS / Three.js / VRM 3D 架構已在 v15.0 全部移除。舊�
 - `src/app.js`：各遊戲共用的 canvas、`sound`、設定；`src/fx.js`：共用的計時器與粒子
 - `src/duck.js`：鴨鴨躲貓貓（`title → intro → seek → celebrate → transition`，以及 `sleep`）。它的 `title` 畫面同時是選單背景
 - `src/bath.js`：動物洗澎澎（`change → arrive → scrub → rinse → dry → done`，五隻洗完是 `party`，以及 `sleep`；`pause` 是步驟之間的短暫空檔）
-- `src/animals.js`：洗澎澎的五隻動物、泥巴與泡泡（單位是動物身高）
-- 每款遊戲都是一個物件，介面為 `resize / update / render / start / reset / goSleep / tap / drag / timeUp / extendTime / sleeping / sleepText`。新增遊戲時照這個介面寫，再到 `main.js` 加圖卡
+- `src/town.js`：晚安小鎮（`arrive → lights → done`，三條街後是 `asleep`，以及 `sleep`）。每扇窗一隻動物，每盞燈對應一顆星星
+- `src/animals.js`：洗澎澎的五隻動物（`KINDS`）、小鎮的八隻（`TOWNSFOLK`）、睡帽、泥巴與泡泡（單位是動物身高）
+- 每款遊戲都是一個物件，介面為 `resize / update / render / start / reset / goSleep / tap / drag / timeUp / extendTime / sleeping / sleepText`。新增遊戲時照這個介面寫，再到 `main.js` 的 `GAMES` 和 `index.html` 加圖卡（id 為 `card-名稱`）、`sw.js` 的 `CORE` 加檔案
 - `src/draw.js`：共用與鴨鴨的美術（色票、風景、鴨子、遮蔽物、小動物）。全部用 Canvas 2D 向量繪製
 - `src/audio.js`：Web Audio 即時合成音效＋環境音，播放國語人聲短句（`voice/*.mp3`），失敗時退回 `speechSynthesis`
-- `voice/`：33 句神經網路人聲 MP3，對應 `VOICE_LINES`；`tools/build_voice.py` 負責重新產生，`tools/voice_ref.mp3` 是參考聲線（決定全部句子的音色，遊戲不會載入）
+- `voice/`：48 句神經網路人聲 MP3，對應 `VOICE_LINES`；`tools/build_voice.py` 負責重新產生，`tools/voice_ref.mp3` 是參考聲線（決定全部句子的音色，遊戲不會載入）
 - `src/util.js`：數學／亂數工具
 - `sw.js`、`manifest.json`、`icons/`：PWA
 
@@ -25,6 +26,7 @@ v14 以前的 PixiJS / Three.js / VRM 3D 架構已在 v15.0 全部移除。舊�
 - **點「附近」就算數**：洗澎澎時點動物身上任何地方，都會作用在最近的目標上。
 - **自動提示**：孩子 7 秒沒找到時，小鴨會偷偷探頭並發出啾啾聲；之後大約每 4 秒再提示一次。洗澎澎則是小手一直指著下一個目標，8 秒沒點就再說一次該做什麼。
 - **看得到的就是剩下要做的**：洗澎澎每個步驟都是「點一下清掉一個」，畫面上剩幾個就再點幾下，清光才換下一步。不要做隱藏的點擊次數，也不要放看起來像目標卻點不掉的裝飾。目前步驟與進度用浴缸上的三個圖示表示（外圈填滿後打勾）。
+- **晚安小鎮要越玩越安靜**：畫面逐漸變暗、語音比其他遊戲慢且小聲，全鎮睡著後不自動重來，也不要加歡呼或煙火。畫面上亮著的窗戶一定要能點，不要畫點不掉的燈（例如路燈）。
 - 難度上限是 5 隻小鴨（3→4→5），配合這個年齡的數數能力。
 - 家長功能一律放在**長按 2 秒**的齒輪後面，放開事件綁在 `window` 上。
 
@@ -46,4 +48,4 @@ v14 以前的 PixiJS / Three.js / VRM 3D 架構已在 v15.0 全部移除。舊�
 ## 4. PWA 與發版
 - `sw.js` 對所有同源請求採 **Network-First**，離線時才退回快取。每次發版都要升級 `CACHE_NAME`。啟動時呼叫 `reg.update()`。
 - 每次發版同步更新 `src/main.js` 的 `APP_VERSION` 與 `index.html` 中 `#ver` 的預設文字，家長設定的標題會顯示版本號，方便在實機上確認是否已載入新版。
-- **部署前必須實機比例截圖驗收**：用 Playwright / CDP 模擬手機直立（`393×852`、`412×915`）、手機橫向（`852×393`）與平板橫向（`1180×820`）。鴨鴨要連玩完早晨→中午→黃昏→夜晚四輪，洗澎澎要洗完五隻並進入下一輪，並測試切換遊戲、旋轉、睡覺畫面與家長面板。用圖片檢視確認畫面，Console 必須 0 錯誤。
+- **部署前必須實機比例截圖驗收**：用 Playwright / CDP 模擬手機直立（`393×852`、`412×915`）、手機橫向（`852×393`）與平板橫向（`1180×820`）。鴨鴨要連玩完早晨→中午→黃昏→夜晚四輪，洗澎澎要洗完五隻並進入下一輪，晚安小鎮要三條街都睡著並點月亮重玩，並測試切換遊戲、旋轉、睡覺畫面與家長面板。用圖片檢視確認畫面，Console 必須 0 錯誤。

@@ -2,7 +2,7 @@
  * 鴨鴨樂園 — gentle tap games for 3-year-olds.
  *
  * This file is the shell: game menu, input, parent panel, play-time limit and
- * the frame loop. Each game (duck.js, bath.js) is an object with
+ * the frame loop. Each game (duck.js, bath.js, town.js) is an object with
  *   resize(W, H, safe) update(dt) render() start() reset() goSleep()
  *   tap(x, y) drag(x, y) timeUp(overSec) extendTime() sleeping sleepText
  *
@@ -10,14 +10,17 @@
  */
 
 import * as Art from './draw.js';
-import { drawAnimal, drawFoam, drawPaws } from './animals.js';
+import { drawAnimal, drawFoam, drawNightcap, drawPaws } from './animals.js';
 import { canvas, ctx, sound, settings, saveSettings } from './app.js';
 import { duckGame } from './duck.js';
 import { bathGame } from './bath.js';
+import { townGame } from './town.js';
 
-export const APP_VERSION = 'v16.1';
+export const APP_VERSION = 'v17.0';
 
 const $ = (id) => document.getElementById(id);
+
+const GAMES = { duck: duckGame, bath: bathGame, town: townGame }; // by card
 
 let game = duckGame; // the pond doubles as the menu's backdrop
 let playing = false;
@@ -49,8 +52,7 @@ function toMenu() {
   $('title').classList.remove('hide');
 }
 
-$('card-duck').addEventListener('click', () => { if (!playing) play(duckGame); });
-$('card-bath').addEventListener('click', () => { if (!playing) play(bathGame); });
+for (const [name, g] of Object.entries(GAMES)) $(`card-${name}`).addEventListener('click', () => { if (!playing) play(g); });
 $('home').addEventListener('click', () => { if (playing) toMenu(); });
 
 /* ------------------------------------------------------------------ */
@@ -122,6 +124,42 @@ picture('pic-bath', (c, w, h) => {
   }
 });
 
+picture('pic-town', (c, w, h) => {
+  const sky = c.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#2A3470');
+  sky.addColorStop(1, '#8583C2');
+  c.fillStyle = sky;
+  c.fillRect(0, 0, w, h);
+  const dot = (x, y, r, color) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); };
+  c.globalAlpha = 0.18; dot(w * 0.84, h * 0.24, h * 0.23, '#FFF3C9'); c.globalAlpha = 1;
+  dot(w * 0.84, h * 0.24, h * 0.15, '#FFF1C2');
+  c.fillStyle = '#FFE58A';
+  for (const [x, y, s] of [[0.09, 0.2, 0.05], [0.66, 0.12, 0.04], [0.93, 0.55, 0.035], [0.06, 0.52, 0.03]]) Art.drawSparkle(c, w * x, h * y, h * s * 1.6);
+  // one big window, somebody fast asleep in it
+  c.fillStyle = '#C9706C';
+  c.beginPath(); c.moveTo(w * 0.13, h * 0.42); c.quadraticCurveTo(w * 0.42, -h * 0.16, w * 0.71, h * 0.42); c.fill();
+  c.fillStyle = '#F3CDB4';
+  c.fillRect(w * 0.18, h * 0.38, w * 0.48, h * 0.7);
+  const x = w * 0.42, y = h * 0.6, s = h * 0.66;
+  c.fillStyle = '#FFE08A';
+  Art.roundRect(c, x - s / 2, y - s / 2, s, s, s * 0.3); c.fill();
+  c.save();
+  Art.roundRect(c, x - s / 2, y - s / 2, s, s, s * 0.3); c.clip();
+  c.translate(x, y + s * 0.62);
+  c.scale(s * 0.98, s * 0.98);
+  drawAnimal(c, 'bear', { blink: true, inTub: true });
+  drawNightcap(c, '#7FA8E0');
+  c.restore();
+  c.strokeStyle = '#FFFBF2';
+  c.lineWidth = 12;
+  Art.roundRect(c, x - s / 2, y - s / 2, s, s, s * 0.3); c.stroke();
+  c.fillStyle = '#FFFFFF';
+  c.font = `800 ${h * 0.17}px system-ui, sans-serif`;
+  c.fillText('z', w * 0.72, h * 0.62);
+  c.font = `800 ${h * 0.12}px system-ui, sans-serif`;
+  c.fillText('z', w * 0.8, h * 0.5);
+});
+
 /* ------------------------------------------------------------------ */
 /* Stage size                                                          */
 /* ------------------------------------------------------------------ */
@@ -146,8 +184,7 @@ function resize() {
   canvas.style.width = `${W}px`;
   canvas.style.height = `${H}px`;
   const safe = readSafe();
-  duckGame.resize(W, H, safe);
-  bathGame.resize(W, H, safe);
+  for (const g of Object.values(GAMES)) g.resize(W, H, safe);
   if (paused) render();
 }
 
@@ -250,8 +287,7 @@ $('opt-limit').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   settings.limit = Number(b.dataset.min);
-  duckGame.extendTime();
-  bathGame.extendTime();
+  for (const g of Object.values(GAMES)) g.extendTime();
   saveSettings();
   syncPanel();
 });
@@ -307,7 +343,7 @@ resize();
 requestAnimationFrame(frame);
 if (window.__DUCK_TEST__) {
   window.__duck = {
-    G: duckGame.G, B: bathGame.B, sound, play, toMenu, duckGame, bathGame,
+    G: duckGame.G, B: bathGame.B, N: townGame.N, sound, play, toMenu, duckGame, bathGame, townGame,
     goSleep: () => game.goSleep(), setPlaySec: (s) => { playSec = s; },
     get L() { return game.L; },
   };
