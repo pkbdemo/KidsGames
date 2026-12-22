@@ -502,6 +502,34 @@ export function drawDuck(ctx, x, y, d, o) {
 }
 
 // Water cuts across the bottom of a floating duck and leaves a ring.
+// A duckling's behind poking out of a hiding spot. Units of the spot's size,
+// origin at the cover's edge, pointing right. wag -1..1.
+export function drawTail(ctx, P, wag) {
+  ctx.save();
+  ctx.rotate(wag * 0.1);
+  ctx.save();
+  ctx.translate(0.08, -0.05);
+  ctx.rotate(wag * 0.35);
+  for (const [a, len, color] of [[0.95, 0.15, P.duckShade], [0.05, 0.16, P.duckShade], [0.5, 0.19, P.duck]]) {
+    ctx.save();
+    ctx.rotate(a);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(-0.06, 0.02);
+    ctx.quadraticCurveTo(-0.055, -len * 0.75, 0.015, -len);
+    ctx.quadraticCurveTo(0.065, -len * 0.6, 0.06, 0.02);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+  ctx.fillStyle = P.duckShade;
+  ctx.beginPath(); ctx.ellipse(-0.03, 0.045, 0.19, 0.15, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = P.duck;
+  ctx.beginPath(); ctx.ellipse(-0.03, 0.02, 0.187, 0.142, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
 export function drawWaterline(ctx, x, y, d, P, t, phase) {
   ctx.fillStyle = P.waterTop;
   ctx.globalAlpha = 0.6;

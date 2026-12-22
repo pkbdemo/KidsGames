@@ -1,8 +1,12 @@
 /**
  * 鴨鴨躲貓貓 — a gentle hide-and-seek game for 3-year-olds.
  *
- * Mama duck's ducklings hide behind reeds, taro leaves, rocks and bushes.
- * Tap to find them; every tap does something nice, nothing ever "fails".
+ * Mama duck's ducklings hide behind reeds, taro leaves, rocks and bushes, but
+ * their yellow tails stick out: one wagging tail is one duckling left to find.
+ * A found duckling's cover goes away; behind the others lives a frog, turtle,
+ * fish or butterfly that stays in sight once met, so nothing looks unsearched
+ * twice. Empty places behind mama show who is still missing, and a hand points
+ * at a tail when a child pauses. Nothing ever "fails".
  * Each round adds one more duckling (3 → 4 → 5) and moves the clock on:
  * morning → noon → sunset → firefly night → morning …
  *
@@ -14,7 +18,7 @@ import * as Art from './draw.js';
 import { Particles, Timers } from './fx.js';
 import { ctx, sound, buzz } from './app.js';
 
-const VOICE_PRELOAD = ['start', 'hide', 'n1', 'n2', 'n3', 'n4', 'n5'];
+const VOICE_PRELOAD = ['start', 'hide', 'tail', 'last', 'n1', 'n2', 'n3', 'n4', 'n5'];
 
 /* ------------------------------------------------------------------ */
 /* World state                                                         */
@@ -38,7 +42,9 @@ const G = {
   need: 0,
   found: 0,
   slotPop: [],
-  seekIdle: 0,
+  seekIdle: 0, // seconds since the last tap on a hiding spot
+  stepT: 0, // seconds since this search began
+  nags: 0,
   sunFx: { t: 9 },
   danceT: -1,
   sleepPending: false,
@@ -228,11 +234,11 @@ const FRIENDS = {
   rockWater: ['turtle', 'fish', 'frog'],
   rockShore: ['frog', 'turtle', 'butterfly'],
 };
-const FRIEND_TIMING = { // [cover open amount, close at, finished at]
-  frog: [1, 1.25, 1.6],
-  turtle: [1, 1.4, 1.75],
-  fish: [0.6, 0.5, 1.2],
-  butterfly: [0.7, 0.5, 1.9],
+const FRIEND_TIMING = { // [cover open amount, how far it stays open, ready for another tap at]
+  frog: [1, 0.8, 1.3],
+  turtle: [1, 0.8, 1.3],
+  fish: [0.6, 0, 1.2],
+  butterfly: [0.7, 0, 1.6],
 };
 
 function boxOverlap(a, b) {
@@ -250,7 +256,7 @@ function makeSpot(cell, type, content, delay) {
     cell, type, content, x: c.x, y: c.y, size: c.size, depth: c.depth, shore: c.shore,
     shape: Art.makeShape(type, Math.floor(Math.random() * 1e9)),
     open: 0, openV: 0, openTarget: 0,
-    wobT: 9, appearT: -delay, exitT: -1,
+    wobT: 9, appearT: -delay, exitT: -1, tail: 0, tailDir: 1,
     busy: false, duck: null, creature: null, creatureT: -1, dir: Math.random() < 0.5 ? -1 : 1,
   };
 }
@@ -281,6 +287,7 @@ function buildSpots(n, nDucks) {
     const type = shore ? shoreTypes[si++ % shoreTypes.length] : waterTypes[wi++ % waterTypes.length];
     return makeSpot(ci, type, duckIdx.has(k) ? 'duckling' : 'friend', k * 0.08);
   });
+  assignTails();
 }
 
 function relayoutSpots(old) {
@@ -311,13 +318,12 @@ function relayoutSpots(old) {
     }
     Object.assign(s, { x: c.x, y: c.y, size: c.size, depth: c.depth });
   }
+  assignTails();
 }
 
 function friendFor(s) {
-  const key = s.type === 'rock' ? (s.shore ? 'rockShore' : 'rockWater') : s.type;
-  let f = pick(FRIENDS[key]);
-  if (f === s.creature) f = pick(FRIENDS[key]);
-  return f;
+  if (s.creature) return s.creature; // whoever lives here, lives here
+  return pick(FRIENDS[s.type === 'rock' ? (s.shore ? 'rockShore' : 'rockWater') : s.type]);
 }
 
 function updateSpots(dt) {
@@ -326,6 +332,8 @@ function updateSpots(dt) {
     s.wobT += dt;
     if (s.exitT >= 0) s.exitT += dt;
     if (s.creatureT >= 0) s.creatureT += dt;
+    const hiding = s.duck && s.duck.state === 'hidden' && G.state !== 'sleep';
+    s.tail += ((hiding ? 1 : 0) - s.tail) * (1 - Math.exp(-(hiding ? 6 : 16) * dt));
     const h = dt / 2;
     for (let i = 0; i < 2; i++) {
       s.openV += (170 * (s.openTarget - s.open) - 15 * s.openV) * h;
@@ -349,6 +357,55 @@ function spotAt(x, y) {
     if (x > s.x - hw && x < s.x + hw && y > s.y - s.size * 1.02 && y < s.y + s.size * 0.14) {
       if (!best || s.y > best.y) best = s;
     }
+  }
+  return best;
+}
+
+// Where the tail pokes out, on side `dir`, never off the screen.
+const TAIL_OUT = { reeds: 0.46, rock: 0.47, leaf: 0.6, bush: 0.55 };
+function tailPos(s, dir = s.tailDir) {
+  const m = s.size * 0.2;
+  return { dir, x: clamp(s.x + dir * s.size * TAIL_OUT[s.type], m, L.W - m), y: s.y - s.size * 0.2 };
+}
+
+// Chooses every tail's side together, so that no two share a gap (they would
+// look like one) and none is lost behind a neighbour or squeezed at the edge.
+function assignTails() {
+  const own = G.spots.filter((s) => s.content === 'duckling');
+  const alone = (s, dir) => {
+    const p = tailPos(s, dir);
+    let c = Math.abs(p.x - (s.x + dir * s.size * TAIL_OUT[s.type])) / s.size * 12 + (dir === s.dir ? 0 : 0.05);
+    for (const o of G.spots) {
+      if (o === s) continue;
+      const gap = Math.hypot((p.x - o.x) / (o.size * 0.5), (p.y - (o.y - o.size * 0.45)) / (o.size * 0.55));
+      c += Math.max(0, 1.5 - gap) * 2;
+    }
+    return c;
+  };
+  let best = Infinity;
+  for (let bits = 0; bits < 1 << own.length; bits++) {
+    const dirs = own.map((_, k) => (bits >> k & 1 ? 1 : -1));
+    const at = own.map((s, k) => tailPos(s, dirs[k]));
+    let cost = 0;
+    own.forEach((s, k) => {
+      cost += alone(s, dirs[k]);
+      for (let q = 0; q < k; q++) {
+        cost += Math.max(0, 1 - Math.hypot(at[k].x - at[q].x, at[k].y - at[q].y) / (s.size * 0.5)) * 8;
+      }
+    });
+    if (cost < best) { best = cost; own.forEach((s, k) => { s.tailDir = dirs[k]; }); }
+  }
+}
+
+const hidden = () => G.spots.filter((s) => s.duck && s.duck.state === 'hidden' && !s.busy);
+
+// The hidden duckling whose tail is nearest, within `reach` spot sizes.
+function tailAt(x, y, reach, least) {
+  let best = null, bestD = Infinity;
+  for (const s of hidden()) {
+    const p = tailPos(s);
+    const d = Math.hypot(x - p.x, y - p.y);
+    if (d < Math.max(s.size * reach, least) && d < bestD) { best = s; bestD = d; }
   }
   return best;
 }
@@ -393,18 +450,17 @@ function revealDuckling(s) {
       ripple(d.x, d.y, L.d * 0.4, L.d * 1.1, 0.8);
       sound.plop(3 + G.line.indexOf(d), 0.7);
     });
-    after(0.3, () => { s.openTarget = 0; });
-    after(0.65, () => { s.busy = false; s.content = 'friend'; });
+    after(0.25, () => { s.exitT = 0; }); // searched and done: the cover goes away
     if (last) after(1.1, celebrate);
+    else if (G.need - n === 1) after(1.9, () => { if (G.state === 'seek' && G.found === n && G.seekIdle > 2) sound.say('last'); });
   });
 }
 
 function revealFriend(s) {
   const f = friendFor(s);
-  const [openAmt, closeAt, endAt] = FRIEND_TIMING[f];
+  const [openAmt, restAmt, endAt] = FRIEND_TIMING[f];
   s.creature = f;
   s.creatureT = 0;
-  s.dir = Math.random() < 0.5 ? -1 : 1;
   s.openTarget = openAmt;
   if (f === 'frog') sound.ribbit();
   else if (f === 'turtle') sound.turtle();
@@ -414,8 +470,8 @@ function revealFriend(s) {
     splash(s.x - s.dir * s.size * 0.4, s.y, 6, s.size);
     after(0.95, () => { sound.splash(0.6); splash(s.x + s.dir * s.size * 0.4, s.y, 6, s.size); });
   }
-  after(closeAt, () => { s.openTarget = 0; });
-  after(endAt, () => { s.creatureT = -1; s.busy = false; });
+  after(0.6, () => { s.openTarget = restAmt; });
+  after(endAt, () => { s.busy = false; });
 }
 
 /* ------------------------------------------------------------------ */
@@ -454,7 +510,9 @@ function startRound() {
   after(0.9 + leaving.length * 0.5 + 0.55, () => {
     G.state = 'seek';
     G.seekIdle = 0;
-    sound.say(G.round === 0 ? 'hide' : pick(['seek1', 'seek2']));
+    G.stepT = 0;
+    G.nags = 0;
+    sound.say(G.round === 0 ? 'hide' : pick(['tail', 'seek2']));
   });
 }
 
@@ -595,12 +653,14 @@ function update(dt) {
   fx.update(dt);
 
   if (G.state === 'seek') {
+    G.stepT += dt;
     G.seekIdle += dt;
-    if (G.seekIdle > 7) {
-      G.seekIdle = 3; // then again every ~4 s
-      const cand = G.spots.filter((s) => s.duck && s.duck.state === 'hidden' && !s.busy);
-      if (cand.length) {
-        const s = pick(cand);
+    if (G.seekIdle > 8) {
+      G.seekIdle = 3; // the hand stays; peep again every ~5 s
+      const s = handTarget();
+      if (s) {
+        G.nags += 1;
+        if (G.nags <= 3) sound.say('tail');
         s.wobT = 0;
         s.openTarget = 0.24;
         sound.peep(1.25, 0.5);
@@ -703,6 +763,16 @@ function drawSpot(s) {
     ctx.fill();
   }
 
+  if (s.tail > 0.02) {
+    const p = tailPos(s);
+    ctx.save();
+    ctx.translate(p.x - p.dir * size * 0.16 * (1 - s.tail), p.y);
+    ctx.scale(p.dir * size * s.tail, size * s.tail);
+    const wag = Math.sin(G.t * 9 + s.cell) * (0.5 + 0.5 * Math.sin(G.t * 1.7 + s.cell * 2));
+    Art.drawTail(ctx, P, wag);
+    ctx.restore();
+  }
+
   // Behind the cover: hidden duckling, frog, turtle
   if (s.duck && (s.open > 0.03 || s.duck.state === 'hop')) drawDuckling(s.duck);
   const cs = size * 0.56;
@@ -714,12 +784,12 @@ function drawSpot(s) {
       const jy = -Math.abs(Math.sin(hopP * Math.PI * 2)) * s.size * 0.32;
       ctx.translate(s.x, s.y + jy);
       ctx.scale(cs, cs);
-      Art.drawFrog(ctx, { mouth: ct < 0.45 ? Math.abs(Math.sin(ct * Math.PI * 4.5)) : 0, blink: ct > 0.9 && ct < 1.02 });
+      Art.drawFrog(ctx, { mouth: ct < 0.45 ? Math.abs(Math.sin(ct * Math.PI * 4.5)) : 0, blink: ct % 3.1 > 0.9 && ct % 3.1 < 1.02 });
     } else {
-      const head = ct < 1.1 ? clamp((ct - 0.2) / 0.3, 0, 1) : clamp(1 - (ct - 1.1) / 0.3, 0, 1);
+      const head = clamp((ct - 0.2) / 0.3, 0, 1);
       ctx.translate(s.x, s.y);
       ctx.scale(s.dir * cs, cs);
-      Art.drawTurtle(ctx, { head, bob: ct * 6, blink: ct > 0.75 && ct < 0.87 });
+      Art.drawTurtle(ctx, { head, bob: ct * 6 * Math.min(1, 1.5 / Math.max(ct, 1.5)), blink: ct % 3.4 > 0.75 && ct % 3.4 < 0.87 });
     }
     ctx.restore();
   }
@@ -756,17 +826,31 @@ function drawSpot(s) {
       ctx.scale(cs * 0.8, cs * 0.8);
       Art.drawFish(ctx);
       ctx.restore();
+    } else if (p >= 1) { // then looks out of the water beside the cover
+      const up = easeOutBack(clamp((ct - 1.1) / 0.4, 0, 1));
+      const fx0 = s.x + s.dir * s.size * 0.3, wl = s.y + s.size * 0.05;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(fx0 - s.size, wl - s.size * 2, s.size * 2, s.size * 2);
+      ctx.clip();
+      ctx.translate(fx0, wl + cs * (0.75 - 0.84 * up) * sc + Math.sin(G.t * 2 + s.cell) * s.size * 0.012);
+      ctx.scale(s.dir, 1);
+      ctx.rotate(-0.95);
+      ctx.scale(cs * 0.9, cs * 0.9);
+      Art.drawFish(ctx);
+      ctx.restore();
     }
   }
   if (ct >= 0 && s.creature === 'butterfly') {
-    const a = ct < 1.3 ? 1 : clamp(1 - (ct - 1.3) / 0.5, 0, 1);
-    const x = s.x + Math.sin(ct * 4) * s.size * 0.15 + ct * s.size * 0.35 * s.dir;
-    const y = s.y - s.size * 0.45 - ct * s.size * 0.6 + Math.sin(ct * 7) * s.size * 0.05;
+    // flutters up in a loop, then settles on top
+    const u = clamp(ct / 1.7, 0, 1);
+    const loop = Math.sin(u * Math.PI);
+    const x = s.x + Math.sin(u * TAU) * s.size * 0.32 * s.dir;
+    const y = s.y - s.size * lerp(0.45, 0.78, u) - loop * s.size * 0.32;
     ctx.save();
-    ctx.globalAlpha = a;
     ctx.translate(x, y);
     ctx.scale(cs * 0.75, cs * 0.75);
-    Art.drawButterfly(ctx, ct * 16);
+    Art.drawButterfly(ctx, u < 1 ? ct * 16 : ct * 3);
     ctx.restore();
   }
 }
@@ -803,12 +887,41 @@ function drawCounter() {
   }
 }
 
+// Places behind mama that are still empty.
+function drawMissing() {
+  if (G.state !== 'seek') return;
+  const show = clamp(G.stepT / 0.5, 0, 1);
+  const pulse = 0.3 + 0.07 * Math.sin(G.t * 2.4);
+  for (let i = G.found; i < G.need; i++) {
+    const p = slotPos(i);
+    Art.drawDuck(ctx, p.x, p.y, L.d, { body: G.P.waterHi, shade: G.P.waterHi, beak: G.P.waterHi, flat: true, alpha: pulse * show });
+  }
+}
+
+// The nearest tail, preferring one where the whole hand fits on the screen.
+const handSize = (s) => clamp(s.size * 1.5, 150, 290);
+const handFits = (s) => tailPos(s).x < L.W - handSize(s) * 0.34;
+const handTarget = () => hidden().sort((a, b) => handFits(b) - handFits(a) || b.y - a.y || b.x - a.x)[0];
+
+// At once on the very first search, later only when nothing was found for a bit.
+function drawHand() {
+  if (G.state !== 'seek') return;
+  const wait = G.round === 0 && G.found === 0 ? 0.4 : 2.5;
+  const show = clamp((Math.min(G.seekIdle, G.stepT) - wait) / 0.35, 0, 1);
+  const s = show > 0 && handTarget();
+  if (!s) return;
+  const p = tailPos(s);
+  const size = handSize(s);
+  Art.drawPointer(ctx, Math.min(p.x + p.dir * s.size * 0.06, L.W - size * 0.34), p.y, size, G.stepT, show);
+}
+
 function render() {
   Art.drawBackground(ctx, L, G.P, G.t, scenery, G.sunFx);
   drawParticles('water');
   const spots = G.spots.slice().sort((a, b) => a.y - b.y);
   for (const s of spots) drawSpot(s);
   Art.drawFireflies(ctx, L, G.P, G.t, scenery);
+  drawMissing();
   for (let i = G.line.length - 1; i >= 0; i--) {
     if (G.line[i].state === 'line') drawDuckling(G.line[i]);
   }
@@ -817,6 +930,7 @@ function render() {
     if (dk.state === 'hop' && !(dk.hop.into && dk.hop.attached)) drawDuckling(dk);
   }
   drawParticles('air');
+  drawHand();
   drawCounter();
 }
 
@@ -840,7 +954,9 @@ function handleTap(x, y) {
   }
   // Hiding spots win over everything else (the setting sun sits right above the far bank).
   if (G.state !== 'title') {
-    const s = spotAt(x, y);
+    // A tail first (it may stick out over a neighbour), then a cover, then near a tail.
+    const seek = G.state === 'seek';
+    const s = (seek && tailAt(x, y, 0.2, 24)) || spotAt(x, y) || (seek && tailAt(x, y, 0.42, 48));
     if (s) { tapSpot(s); return; }
   }
   const sp = Art.sunPos(L, G.P);

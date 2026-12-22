@@ -33,8 +33,8 @@ REF_TEXT = '一起来找小鸭吧！小鸭躲起来了，找找看！一只小�
 LINES = [
     ('n1', '一只小鸭！'), ('n2', '两只小鸭！'), ('n3', '三只小鸭！'), ('n4', '四只小鸭！'), ('n5', '五只小鸭！'),
     ('start', '一起来找小鸭吧！'),
-    ('hide', '小鸭躲起来了，找找看！'),
-    ('seek1', '找找看！'), ('seek2', '小鸭在哪里呢？'),
+    ('hide', '小鸭躲起来了，点一点小尾巴！'), ('tail', '点一点小尾巴！'), ('last', '还有一只小鸭！'),
+    ('seek2', '小鸭在哪里呢？'),
     ('done1', '全部找到了！好棒！'), ('done2', '哇！小鸭都回来了！'), ('done3', '找到全部的小鸭了！'),
     ('night', '晚安，小鸭要睡觉啰。'),
     # 動物洗澎澎. 砰砰 is fed for 澎澎 because Taiwan says it in the first tone.
@@ -60,7 +60,7 @@ LINES = [
 TARGET_RMS = 0.21
 GOOD_ENOUGH = 1.5
 # Wanted seconds per syllable. Short lines and goodnight are unhurried on purpose.
-PACE = {k: 0.31 for k in ('n1', 'n2', 'n3', 'n4', 'n5', 'seek1', 'night', 'b_night',
+PACE = {k: 0.31 for k in ('n1', 'n2', 'n3', 'n4', 'n5', 'night', 'b_night',
                           's_dog', 's_cat', 's_pig', 's_cow', 's_sheep')}
 PACE.update({k: 0.31 for k, _ in LINES if k.startswith('t_')})  # bedtime: slow
 PACE_DEFAULT = 0.24  # the reference itself talks at 0.20
