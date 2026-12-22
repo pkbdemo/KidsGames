@@ -1,7 +1,7 @@
 // 鴨鴨樂園 service worker.
 // Network-first for everything (files are tiny and unhashed), cache as the
 // offline fallback. Bump CACHE_NAME on every release.
-const CACHE_NAME = 'duck-park-v17-3';
+const CACHE_NAME = 'duck-park-v18-0';
 const CORE = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const CORE = [
   './src/duck.js',
   './src/bath.js',
   './src/town.js',
+  './src/band.js',
   './src/animals.js',
   './src/draw.js',
   './src/audio.js',
@@ -68,6 +69,24 @@ const CORE = [
   './voice/s_pig.mp3',
   './voice/s_cow.mp3',
   './voice/s_sheep.mp3',
+  './sounds/cat.mp3',
+  './sounds/cow.mp3',
+  './sounds/sheep.mp3',
+  './sounds/dog.mp3',
+  './sounds/duck.mp3',
+  './sounds/pig.mp3',
+  './voice/m_start.mp3',
+  './voice/m_tap.mp3',
+  './voice/m_last.mp3',
+  './voice/m_star.mp3',
+  './voice/m_tiger.mp3',
+  './voice/m_farm.mp3',
+  './voice/m_bee.mp3',
+  './voice/m_all.mp3',
+  './voice/m_done1.mp3',
+  './voice/m_done2.mp3',
+  './voice/m_next.mp3',
+  './voice/m_night.mp3',
 ];
 
 self.addEventListener('install', (event) => {

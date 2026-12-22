@@ -2,7 +2,7 @@
  * 鴨鴨樂園 — gentle tap games for 3-year-olds.
  *
  * This file is the shell: game menu, input, parent panel, play-time limit and
- * the frame loop. Each game (duck.js, bath.js, town.js) is an object with
+ * the frame loop. Each game (duck.js, bath.js, town.js, band.js) is an object with
  *   resize(W, H, safe) update(dt) render() start() reset() goSleep()
  *   tap(x, y) drag(x, y) timeUp(overSec) extendTime() sleeping sleepText
  *
@@ -15,12 +15,13 @@ import { canvas, ctx, sound, settings, saveSettings } from './app.js';
 import { duckGame } from './duck.js';
 import { bathGame } from './bath.js';
 import { townGame } from './town.js';
+import { bandGame } from './band.js';
 
-export const APP_VERSION = 'v17.3';
+export const APP_VERSION = 'v18.0';
 
 const $ = (id) => document.getElementById(id);
 
-const GAMES = { duck: duckGame, bath: bathGame, town: townGame }; // by card
+const GAMES = { duck: duckGame, bath: bathGame, town: townGame, band: bandGame }; // by card
 
 let game = duckGame; // the pond doubles as the menu's backdrop
 let playing = false;
@@ -158,6 +159,30 @@ picture('pic-town', (c, w, h) => {
   c.fillText('z', w * 0.72, h * 0.62);
   c.font = `800 ${h * 0.12}px system-ui, sans-serif`;
   c.fillText('z', w * 0.8, h * 0.5);
+});
+
+picture('pic-band', (c, w, h) => {
+  c.fillStyle = '#FFE0B0';
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = '#FFF1D2';
+  c.beginPath(); c.moveTo(w * 0.36, -h * 0.1); c.lineTo(w * 0.64, -h * 0.1); c.lineTo(w * 0.95, h); c.lineTo(w * 0.05, h); c.fill();
+  c.fillStyle = '#E0A872';
+  c.fillRect(0, h * 0.84, w, h);
+  for (const [kind, x, y, a, o] of [['cat', 0.27, 0.99, 0.72, { mouth: 0.9, happy: true, tilt: -0.1 }], ['duck', 0.75, 0.99, 0.68, { mouth: 1, happy: true, tilt: 0.1 }], ['cow', 0.51, 1.07, 0.86, { mouth: 1 }]]) {
+    c.save();
+    c.translate(w * x, h * y);
+    c.scale(h * a, h * a);
+    drawAnimal(c, kind, { acc: true, ...o });
+    c.restore();
+  }
+  c.fillStyle = '#E8746A';
+  for (const s of [0, 1]) {
+    c.save();
+    if (s) { c.translate(w, 0); c.scale(-1, 1); }
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(w * 0.17, 0); c.quadraticCurveTo(w * 0.14, h * 0.6, w * 0.02, h * 0.8); c.lineTo(0, h * 0.8); c.fill();
+    c.restore();
+  }
+  for (const [x, y, s, color] of [[0.24, 0.2, 0.1, '#5FA9D6'], [0.77, 0.22, 0.11, '#7CC66B'], [0.62, 0.1, 0.075, '#FF7E8B']]) Art.drawNote(c, w * x, h * y, h * s, color);
 });
 
 /* ------------------------------------------------------------------ */
@@ -343,7 +368,7 @@ resize();
 requestAnimationFrame(frame);
 if (window.__DUCK_TEST__) {
   window.__duck = {
-    G: duckGame.G, B: bathGame.B, N: townGame.N, sound, play, toMenu, duckGame, bathGame, townGame,
+    G: duckGame.G, B: bathGame.B, N: townGame.N, M: bandGame.M, sound, play, toMenu, duckGame, bathGame, townGame, bandGame,
     goSleep: () => game.goSleep(), setPlaySec: (s) => { playSec = s; },
     get L() { return game.L; },
   };

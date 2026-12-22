@@ -930,6 +930,21 @@ export function drawSparkle(ctx, x, y, s) {
   ctx.fill();
 }
 
+// A music note; r = size of its round part times two
+export function drawNote(ctx, x, y, r, color) {
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = r * 0.17;
+  ctx.beginPath(); ctx.ellipse(x - r * 0.18, y + r * 0.5, r * 0.36, r * 0.28, -0.35, 0, TAU); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x + r * 0.1, y + r * 0.42);
+  ctx.lineTo(x + r * 0.1, y - r * 0.68);
+  ctx.quadraticCurveTo(x + r * 0.2, y - r * 0.3, x + r * 0.52, y - r * 0.16);
+  ctx.stroke();
+}
+
 // A white glove tapping at (x, y), with a ring where it touches. A sets the size.
 export function drawPointer(ctx, x, y, A, time, show = 1) {
   const cycle = (time * 1.15) % 1;

@@ -56,11 +56,16 @@ LINES = [
     ('t_sheep', '小羊，晚安。'), ('t_duck', '小鸭，晚安。'), ('t_rabbit', '小兔，晚安。'), ('t_bear', '小熊，晚安。'),
     ('t_shh', '嘘，睡着了。'), ('t_done', '大家都睡着了。'), ('t_next', '还有朋友没睡哦。'),
     ('t_all', '整个小镇都睡着了，晚安。'),
+    # 動物音樂會
+    ('m_start', '动物音乐会，开始啰！'), ('m_tap', '点一点小动物，一起唱歌！'), ('m_last', '还有一个音符！'),
+    ('m_star', '来唱，小星星！'), ('m_tiger', '来唱，两只老虎！'), ('m_farm', '来唱，王老先生有块地！'), ('m_bee', '来唱，小蜜蜂！'),
+    ('m_all', '大家一起唱！'), ('m_done1', '唱得真好听！'), ('m_done2', '好棒哦，拍拍手！'), ('m_next', '再唱一首吧！'),
+    ('m_night', '音乐会结束啰，晚安。'),
 ]
 TARGET_RMS = 0.21
 GOOD_ENOUGH = 1.5
 # Wanted seconds per syllable. Short lines and goodnight are unhurried on purpose.
-PACE = {k: 0.31 for k in ('n1', 'n2', 'n3', 'n4', 'n5', 'night', 'b_night',
+PACE = {k: 0.31 for k in ('n1', 'n2', 'n3', 'n4', 'n5', 'night', 'b_night', 'm_night',
                           's_dog', 's_cat', 's_pig', 's_cow', 's_sheep')}
 PACE.update({k: 0.31 for k, _ in LINES if k.startswith('t_')})  # bedtime: slow
 PACE_DEFAULT = 0.24  # the reference itself talks at 0.20

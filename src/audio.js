@@ -1,4 +1,5 @@
-// Sound effects are synthesised live with Web Audio (no files).
+// Sound effects are synthesised live with Web Audio (no files). The only recordings are
+// six short animal calls for the concert (./sounds/, see tools/build_animals.py).
 // The spoken lines are short pre-rendered neural-voice MP3 clips in ./voice/
 // (see tools/build_voice.py). They are decoded on demand through a
 // single-threaded queue into a small LRU cache, never all at once, to keep
@@ -32,12 +33,31 @@ export const VOICE_LINES = {
   t_sheep: '小羊，晚安。', t_duck: '小鴨，晚安。', t_rabbit: '小兔，晚安。', t_bear: '小熊，晚安。',
   t_shh: '噓，睡著了。', t_done: '大家都睡著了。', t_next: '還有朋友沒睡喔。',
   t_all: '整個小鎮都睡著了，晚安。',
+  // 動物音樂會
+  m_start: '動物音樂會，開始囉！', m_tap: '點一點小動物，一起唱歌！', m_last: '還有一個音符！',
+  m_star: '來唱，小星星！', m_tiger: '來唱，兩隻老虎！', m_farm: '來唱，王老先生有塊地！', m_bee: '來唱，小蜜蜂！',
+  m_all: '大家一起唱！', m_done1: '唱得真好聽！', m_done2: '好棒喔，拍拍手！', m_next: '再唱一首吧！',
+  m_night: '音樂會結束囉，晚安。',
 };
 const VOICE_CACHE_MAX = 12;
 
+// How the concert's animals follow a tune ("do" = C, semitones). The cat and the
+// cow have a clear pitch (hz) and hit every note, in whichever octave is nearest.
+// Barks and quacks have none: they only lean along with the melody, because real
+// calls stop sounding like the animal when they are bent too far.
+const DO = 261.63;
+const SINGERS = {
+  cat: { hz: 563, vol: 0.4 },
+  cow: { hz: 196, vol: 0.62 },
+  sheep: { follow: 0.5, lean: -1, vol: 0.44 },
+  dog: { follow: 0.5, lean: -1, vol: 0.5 },
+  duck: { follow: 0.5, lean: 1, vol: 0.5 },
+  pig: { follow: 0.3, lean: 4, vol: 0.52 },
+};
+
 // Network first, but lines load one after another, so a request that hangs would
 // silence all the lines behind it: after 1.5 s use the copy saved for offline play.
-async function fetchVoice(url) {
+async function fetchSaved(url) {
   const net = fetch(url);
   const saved = new Promise((ok) => setTimeout(ok, 1500)).then(() => caches.match(url)).catch(() => null);
   const first = await Promise.race([net, saved]);
@@ -56,6 +76,8 @@ export class Sound {
     this.clipCache = new Map(); // key -> AudioBuffer, insertion order = LRU order
     this.clipPending = new Map();
     this.clipQueue = Promise.resolve();
+    this.calls = new Map(); // animal -> { buf, from }
+    this.singing = new Map(); // animal -> gain of the call it is making
     this.clipSrc = null;
     this.sayToken = 0;
     if ('speechSynthesis' in window) {
@@ -406,6 +428,76 @@ export class Sound {
     });
   }
 
+  /* ---------- the animal concert ---------- */
+
+  // Real calls, loaded one by one through the same queue as the spoken lines.
+  loadCalls(kinds) {
+    if (!this.ctx) return;
+    for (const kind of kinds) {
+      if (this.calls.has(kind)) continue;
+      this.calls.set(kind, null);
+      this.clipQueue = this.clipQueue.then(async () => {
+        const buf = await this._decode(`./sounds/${kind}.mp3`);
+        const d = buf.getChannelData(0);
+        let i = 0; // MP3 adds a little silence up front, which would drag behind the beat
+        while (i < d.length && Math.abs(d[i]) < 0.02) i++;
+        this.calls.set(kind, { buf, from: Math.max(0, i / buf.sampleRate - 0.004) });
+      }).catch(() => { this.calls.delete(kind); });
+    }
+  }
+
+  // An animal calls, or sings the note `semi` semitones above "do".
+  call(kind, { semi = null, at = 0, vol = 1 } = {}) {
+    const c = this._ready && this.calls.get(kind);
+    if (!c) return;
+    const s = SINGERS[kind];
+    let shift = s.lean || 0;
+    if (semi != null && s.hz) {
+      shift = 12 * Math.log2(DO / s.hz) + semi;
+      shift -= 12 * Math.ceil((shift - 5.5) / 12); // -6.5 .. 5.5
+    } else if (semi != null) shift += (semi - 2) * s.follow;
+    const t = Math.max(this.now, at);
+    const before = this.singing.get(kind);
+    if (before) before.gain.setTargetAtTime(0, t, 0.025); // one throat, one sound
+    const src = this.ctx.createBufferSource();
+    src.buffer = c.buf;
+    src.playbackRate.value = 2 ** (shift / 12);
+    const g = this.ctx.createGain();
+    g.gain.value = s.vol * vol;
+    src.connect(g);
+    g.connect(this.sfx);
+    src.start(t, c.from);
+    src.onended = () => { g.disconnect(); if (this.singing.get(kind) === g) this.singing.delete(kind); };
+    this.singing.set(kind, g);
+  }
+
+  // The marimba that carries the tune.
+  tune(semi, at = 0, vol = 0.28) {
+    if (this._ready) this._pluck(DO * 2 * 2 ** (semi / 12), Math.max(this.now, at), vol, 0.7);
+  }
+
+  bass(semi, at = 0) {
+    if (this._ready) this._tone((DO / 2) * 2 ** (semi / 12), Math.max(this.now, at), { type: 'triangle', vol: 0.2, dur: 0.42, attack: 0.008 });
+  }
+
+  shaker(at = 0, vol = 0.05) {
+    if (this._ready) this._noise(Math.max(this.now, at), { type: 'highpass', freq: 5200, vol, dur: 0.06 });
+  }
+
+  clap(at = 0, vol = 0.16) {
+    if (this._ready) this._noise(Math.max(this.now, at), { freq: 1000 + Math.random() * 900, q: 1.3, vol, dur: 0.07, attack: 0.002 });
+  }
+
+  applause(dur = 2.4) {
+    if (!this._ready) return;
+    const t = this.now;
+    const n = Math.round(dur * 24);
+    for (let i = 0; i < n; i++) {
+      const u = (i + Math.random()) / n;
+      this.clap(t + u * dur, 0.11 * Math.min(1, u * 8) * (1 - u) ** 0.7 + 0.002);
+    }
+  }
+
   /* ---------- ambience (birds by day, crickets at night) ---------- */
 
   tickAmbience(dt, night) {
@@ -429,6 +521,14 @@ export class Sound {
 
   /* ---------- voice clips ---------- */
 
+  async _decode(url) {
+    const res = await fetchSaved(url);
+    if (!res.ok) throw new Error(`${url}: ${res.status}`);
+    const data = await res.arrayBuffer();
+    // callback form works on old Safari too
+    return new Promise((ok, fail) => this.ctx.decodeAudioData(data, ok, fail));
+  }
+
   _clip(key) {
     const hit = this.clipCache.get(key);
     if (hit) { // refresh LRU position
@@ -438,11 +538,7 @@ export class Sound {
     }
     if (this.clipPending.has(key)) return this.clipPending.get(key);
     const job = this.clipQueue.then(async () => {
-      const res = await fetchVoice(`./voice/${key}.mp3`);
-      if (!res.ok) throw new Error(`voice ${key}: ${res.status}`);
-      const data = await res.arrayBuffer();
-      // callback form works on old Safari too
-      const buf = await new Promise((ok, fail) => this.ctx.decodeAudioData(data, ok, fail));
+      const buf = await this._decode(`./voice/${key}.mp3`);
       this.clipCache.set(key, buf);
       while (this.clipCache.size > VOICE_CACHE_MAX) this.clipCache.delete(this.clipCache.keys().next().value);
       return buf;

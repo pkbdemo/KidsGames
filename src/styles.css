@@ -70,11 +70,12 @@ button { font: inherit; color: inherit; }
   text-shadow: 0 3px 0 rgba(255, 255, 255, .75);
 }
 
-.cards { display: flex; gap: clamp(16px, 3.6vmin, 36px); }
-@media (max-aspect-ratio: 1/1) { .cards { flex-direction: column; } }
+.cards { display: grid; grid-template-columns: auto auto; gap: clamp(14px, 3.6vmin, 36px); }
+/* wide but low, like a phone on its side: all in one row */
+@media (min-aspect-ratio: 8/5) { .cards { grid-template-columns: repeat(4, auto); gap: clamp(10px, 2vw, 30px); } }
 
 .game-card {
-  --w: min(58vw, 27vh, 380px);
+  --w: min(42vw, 36vh, 340px);
   pointer-events: auto;
   width: var(--w);
   padding: 9px 9px 8px;
@@ -86,16 +87,18 @@ button { font: inherit; color: inherit; }
   touch-action: manipulation;
   animation: bob 2.4s ease-in-out infinite;
 }
-@media (min-aspect-ratio: 1/1) { .game-card { --w: min(28vw, 62vh, 400px); } }
+@media (min-aspect-ratio: 8/5) { .game-card { --w: min(21vw, 62vh, 340px); } }
 .game-card:nth-child(2) { animation-delay: -.8s; }
 .game-card:nth-child(3) { animation-delay: -1.6s; }
+.game-card:nth-child(4) { animation-delay: -2.1s; }
 .game-card canvas { display: block; width: 100%; aspect-ratio: 8 / 5; border-radius: 20px; }
 .game-card span {
   display: block;
   margin-top: 6px;
   font-size: clamp(15px, 4vmin, 24px);
   font-weight: 800;
-  letter-spacing: .08em;
+  letter-spacing: .06em;
+  white-space: nowrap;
 }
 .game-card:active { transform: translateY(6px); box-shadow: 0 2px 0 #E2D5BE, 0 10px 20px rgba(40, 70, 90, .18); animation: none; }
 
