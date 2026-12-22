@@ -9,7 +9,7 @@ v14 以前的 PixiJS / Three.js / VRM 3D 架構已在 v15.0 全部移除。舊�
 - `src/main.js`：版面計算、遊戲狀態機（`title → intro → seek → celebrate → transition`，以及 `sleep`）、輸入、繪製順序、家長面板
 - `src/draw.js`：所有美術（色票、風景、鴨子、遮蔽物、小動物）。全部用 Canvas 2D 向量繪製
 - `src/audio.js`：Web Audio 即時合成音效＋環境音，播放國語人聲短句（`voice/*.mp3`），失敗時退回 `speechSynthesis`
-- `voice/`：13 句神經網路人聲 MP3，對應 `VOICE_LINES`；`tools/build_voice.py` 負責重新產生
+- `voice/`：13 句神經網路人聲 MP3，對應 `VOICE_LINES`；`tools/build_voice.py` 負責重新產生，`tools/voice_ref.mp3` 是參考聲線（決定全部句子的音色，遊戲不會載入）
 - `src/util.js`：數學／亂數工具
 - `sw.js`、`manifest.json`、`icons/`：PWA
 
@@ -31,7 +31,7 @@ v14 以前的 PixiJS / Three.js / VRM 3D 架構已在 v15.0 全部移除。舊�
 ## 3. 音訊
 - 音效一律用 Web Audio 即時合成，**不要加入音效檔**。唯一的音檔是 `voice/` 裡的國語人聲短句。
 - 人聲 MP3 必須按需經由**單線程佇列**解碼，並放進上限 12 筆的 **LRU 快取**（`Sound._clip`）。開機只預解碼開場句和數數句；嚴禁一次並行 `decodeAudioData()`，否則 iOS / Android 會記憶體不足。
-- 新增或修改台詞時，要同時改 `src/audio.js` 的 `VOICE_LINES` 和 `tools/build_voice.py` 的 `LINES`，並重新產生音檔。腳本會用語音辨識核對每一句，結果必須是 `ALL OK`。單音節（例如「一！」）模型會念壞，所以數數用「一隻小鴨！」。
+- 新增或修改台詞時，要同時改 `src/audio.js` 的 `VOICE_LINES` 和 `tools/build_voice.py` 的 `LINES`，並重新產生音檔。腳本會用語音辨識核對每一句，結果必須是 `ALL OK`。聲線由使用者親耳選定，換聲音前要先給使用者試聽。含有生成式語音條款限制的雲端服務（例如 Gemini API 禁止用於未滿 18 歲對象的網站）不可使用。單音節（例如「一！」）模型會念壞，所以數數用「一隻小鴨！」。
 - 人聲播放時會壓低音效與環境音（ducking）；新台詞會打斷舊台詞。
 - iOS 只在 `touchend` / `click` 解鎖音訊，所以標題按鈕要用 `click`，並在同一個手勢中建立 `AudioContext`。
 - 系統語音只作為退路：只挑 `zh-TW` → `cmn` → `zh-CN` 等中文聲音；裝置有語音清單但沒有中文時就保持安靜，不要讓英文語音念中文。

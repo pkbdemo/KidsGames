@@ -13,7 +13,7 @@ import { TAU, clamp, lerp, rand, pick, shuffle, easeOutBack, easeOutCubic, easeI
 import * as Art from './draw.js';
 import { Sound } from './audio.js';
 
-export const APP_VERSION = 'v15.1';
+export const APP_VERSION = 'v15.2';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('stage');
