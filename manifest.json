@@ -1,7 +1,7 @@
 {
-  "name": "鴨鴨躲貓貓",
-  "short_name": "鴨鴨躲貓貓",
-  "description": "給 3 歲孩子的溫柔找找遊戲：幫鴨媽媽找回躲起來的小鴨。",
+  "name": "鴨鴨樂園",
+  "short_name": "鴨鴨樂園",
+  "description": "給 3 歲孩子的溫柔小遊戲：鴨鴨躲貓貓、動物洗澎澎。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

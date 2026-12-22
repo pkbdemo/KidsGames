@@ -1,13 +1,18 @@
-// 鴨鴨躲貓貓 service worker.
+// 鴨鴨樂園 service worker.
 // Network-first for everything (files are tiny and unhashed), cache as the
 // offline fallback. Bump CACHE_NAME on every release.
-const CACHE_NAME = 'duck-hide-v15-2';
+const CACHE_NAME = 'duck-park-v16-0';
 const CORE = [
   './',
   './index.html',
   './manifest.json',
   './src/styles.css',
   './src/main.js',
+  './src/app.js',
+  './src/fx.js',
+  './src/duck.js',
+  './src/bath.js',
+  './src/animals.js',
   './src/draw.js',
   './src/audio.js',
   './src/util.js',
@@ -27,6 +32,25 @@ const CORE = [
   './voice/seek1.mp3',
   './voice/seek2.mp3',
   './voice/start.mp3',
+  './voice/b_start.mp3',
+  './voice/b_dog.mp3',
+  './voice/b_cat.mp3',
+  './voice/b_pig.mp3',
+  './voice/b_cow.mp3',
+  './voice/b_sheep.mp3',
+  './voice/b_scrub.mp3',
+  './voice/b_tickle.mp3',
+  './voice/b_rinse.mp3',
+  './voice/b_dry.mp3',
+  './voice/b_clean1.mp3',
+  './voice/b_clean2.mp3',
+  './voice/b_all.mp3',
+  './voice/b_night.mp3',
+  './voice/s_dog.mp3',
+  './voice/s_cat.mp3',
+  './voice/s_pig.mp3',
+  './voice/s_cow.mp3',
+  './voice/s_sheep.mp3',
 ];
 
 self.addEventListener('install', (event) => {

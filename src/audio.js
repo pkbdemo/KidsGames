@@ -14,8 +14,18 @@ export const VOICE_LINES = {
   seek1: '找找看！', seek2: '小鴨在哪裡呢？',
   done1: '全部找到了！好棒！', done2: '哇！小鴨都回來了！', done3: '找到全部的小鴨了！',
   night: '晚安，小鴨要睡覺囉。',
+  // 動物洗澎澎
+  b_start: '一起來幫動物洗澎澎！',
+  b_dog: '小狗來洗澎澎囉！', b_cat: '小貓來洗澎澎囉！', b_pig: '小豬來洗澎澎囉！',
+  b_cow: '小牛來洗澎澎囉！', b_sheep: '小羊來洗澎澎囉！',
+  b_scrub: '搓搓搓，搓泡泡！', b_tickle: '哈哈，好癢喔！',
+  b_rinse: '嘩啦啦，沖沖水！', b_dry: '毛巾擦一擦！',
+  b_clean1: '洗乾淨了，香噴噴！', b_clean2: '哇！好乾淨喔！',
+  b_all: '大家都洗乾淨了，好棒！',
+  b_night: '晚安，小動物要睡覺囉。',
+  s_dog: '小狗，汪汪汪！', s_cat: '小貓，喵喵喵！', s_pig: '小豬，齁齁齁！',
+  s_cow: '小牛，哞哞哞！', s_sheep: '小羊，咩——咩——！',
 };
-const VOICE_PRELOAD = ['start', 'hide', 'n1', 'n2', 'n3', 'n4', 'n5'];
 const VOICE_CACHE_MAX = 12;
 
 export class Sound {
@@ -71,16 +81,13 @@ export class Sound {
       for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
       this.noiseBuf = buf;
       this._startWaterBed();
-      VOICE_PRELOAD.forEach((k) => this._clip(k).catch(() => {}));
     }
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
   }
 
   suspend() {
-    this.sayToken += 1;
-    if (this.ctx) this._stopClip();
+    this.hush();
     if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
-    this.stopSpeech();
   }
 
   resume() {
@@ -91,7 +98,7 @@ export class Sound {
   setAmb(on) { this.ambOn = on; if (this.amb) this.amb.gain.value = on ? 1 : 0; }
   setVoice(on) {
     this.voiceOn = on;
-    if (!on) { this.sayToken += 1; if (this.ctx) this._stopClip(); this.stopSpeech(); }
+    if (!on) this.hush();
   }
 
   get _ready() { return this.ctx && this.ctx.state === 'running'; }
@@ -316,6 +323,42 @@ export class Sound {
     this._tone(294, t + 0.24, { from: 380, glide: 0.08, vol: 0.18, dur: 0.22 });
   }
 
+  scrub() {
+    if (!this._ready) return;
+    const t = this.now;
+    for (let i = 0; i < 4; i++) {
+      const up = i % 2 === 0;
+      this._noise(t + i * 0.11, { freq: up ? 1500 : 2300, to: up ? 2300 : 1500, q: 1.6, vol: 0.13, dur: 0.1, attack: 0.02 });
+    }
+    this._tone(980, t + 0.08, { from: 640, glide: 0.09, vol: 0.05, dur: 0.12 });
+    this._tone(1180, t + 0.3, { from: 760, glide: 0.09, vol: 0.05, dur: 0.12 });
+  }
+
+  shower(dur = 1.2) {
+    if (!this._ready) return;
+    const t = this.now;
+    this._noise(t, { type: 'highpass', freq: 1800, vol: 0.09, dur, attack: 0.08 });
+    this._noise(t, { freq: 700, q: 0.6, vol: 0.1, dur, attack: 0.08 });
+    for (let i = 0; i < 9; i++) {
+      const f = 500 + Math.random() * 900;
+      this._tone(f, t + 0.1 + (i / 9) * dur, { from: f * 0.6, glide: 0.04, vol: 0.045, dur: 0.09 });
+    }
+  }
+
+  towel() {
+    if (!this._ready) return;
+    const t = this.now;
+    for (let i = 0; i < 4; i++) this._noise(t + i * 0.13, { freq: 750 + (i % 2) * 350, q: 0.7, vol: 0.16, dur: 0.14, attack: 0.04 });
+  }
+
+  // rubber duck
+  squeak() {
+    if (!this._ready) return;
+    const t = this.now;
+    this._tone(1500, t, { type: 'triangle', from: 880, glide: 0.07, vol: 0.16, dur: 0.14 });
+    this._tone(1020, t + 0.15, { type: 'triangle', from: 1480, glide: 0.09, vol: 0.13, dur: 0.14 });
+  }
+
   lullaby() {
     if (!this._ready) return;
     const t = this.now + 0.1;
@@ -374,6 +417,18 @@ export class Sound {
     job.then(done, done);
     this.clipQueue = job.catch(() => {});
     return job;
+  }
+
+  // Decode a few lines ahead of time (still one by one).
+  preload(keys) {
+    if (this.ctx) keys.forEach((k) => this._clip(k).catch(() => {}));
+  }
+
+  // Stop talking, e.g. when leaving a game.
+  hush() {
+    this.sayToken += 1;
+    if (this.ctx) this._stopClip();
+    this.stopSpeech();
   }
 
   _stopClip() {

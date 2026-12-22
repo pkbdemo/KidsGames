@@ -7,28 +7,34 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="鴨鴨躲貓貓" />
-  <meta name="description" content="給 3 歲孩子的溫柔找找遊戲：幫鴨媽媽找回躲起來的小鴨。" />
-  <title>鴨鴨躲貓貓</title>
+  <meta name="apple-mobile-web-app-title" content="鴨鴨樂園" />
+  <meta name="description" content="給 3 歲孩子的溫柔小遊戲：鴨鴨躲貓貓、動物洗澎澎。" />
+  <title>鴨鴨樂園</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-180.png" />
   <link rel="stylesheet" href="./src/styles.css" />
 </head>
 <body>
-  <canvas id="stage" aria-label="鴨鴨躲貓貓遊戲畫面"></canvas>
+  <canvas id="stage" aria-label="遊戲畫面"></canvas>
   <div id="safe-probe" aria-hidden="true"></div>
 
-  <!-- Title: kids only need the big round button -->
+  <!-- Menu: kids pick by picture, the words are for grown-ups -->
   <div id="title" class="title">
-    <div class="title-text">
-      <h1>鴨鴨躲貓貓</h1>
-      <p>小鴨躲起來了，幫鴨媽媽找一找</p>
+    <h1>鴨鴨樂園</h1>
+    <div class="cards">
+      <button id="card-duck" class="game-card" aria-label="開始玩鴨鴨躲貓貓">
+        <canvas id="pic-duck" aria-hidden="true"></canvas><span>鴨鴨躲貓貓</span>
+      </button>
+      <button id="card-bath" class="game-card" aria-label="開始玩動物洗澎澎">
+        <canvas id="pic-bath" aria-hidden="true"></canvas><span>動物洗澎澎</span>
+      </button>
     </div>
-    <button id="play" class="play" aria-label="開始遊戲">
-      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M24 17.5c0-2.7 2.9-4.4 5.3-3l20 12.2c2.3 1.4 2.3 4.7 0 6.1l-20 12.2c-2.4 1.4-5.3-.3-5.3-3z" fill="#FFFFFF"/></svg>
-    </button>
   </div>
+
+  <button id="home" class="home" aria-label="回到選單" hidden>
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3.6 3.4 11a1 1 0 0 0 .7 1.8h1.4v6.1c0 .9.7 1.6 1.6 1.6h2.7v-4.6c0-.7.5-1.2 1.2-1.2h2c.7 0 1.2.5 1.2 1.2v4.6h2.7c.9 0 1.6-.7 1.6-1.6v-6.1h1.4a1 1 0 0 0 .7-1.8z" fill="#5A6878"/></svg>
+  </button>
 
   <!-- Parent gate: hold 2 seconds -->
   <button id="gear" class="gear" aria-label="家長設定（長按 2 秒）">
@@ -44,26 +50,27 @@
   <div id="gear-hint" class="gear-hint">家長請長按 2 秒</div>
 
   <div id="sleep-note" class="sleep-note">
-    <strong>小鴨睡覺囉，明天再一起玩 🌙</strong>
+    <strong id="sleep-text"></strong>
     <span>家長可長按右上角齒輪重新開始</span>
   </div>
 
   <div id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
     <div class="card">
       <header>
-        <h2 id="panel-title">家長設定 <span id="ver" class="ver">v15.2</span></h2>
+        <h2 id="panel-title">家長設定 <span id="ver" class="ver">v16.0</span></h2>
         <button id="btn-close" class="x" aria-label="關閉">✕</button>
       </header>
       <p class="about">
-        點一點水草、芋頭葉、石頭和小樹叢，找出躲起來的小鴨。每找到一隻，姊姊會用國語數「一隻、兩隻、三隻小鴨」。
-        沒有失敗、沒有計時壓力；孩子一陣子沒點到，小鴨會偷偷探頭提示。每一輪多一隻小鴨（3→5 隻），從早晨玩到螢火蟲夜晚。
+        <b>鴨鴨躲貓貓</b>：點一點水草和石頭，找出躲起來的小鴨，跟著姊姊數一數。<br />
+        <b>動物洗澎澎</b>：點一點髒髒的動物，搓泡泡、沖水、擦乾，再聽姊姊學動物叫。<br />
+        沒有失敗、沒有計時；孩子一陣子沒點到，畫面會自動提示。左上角的小房子可以換遊戲。
       </p>
-      <label class="row"><span><b>音效</b><small>水滴、鴨叫與歡呼</small></span><input id="opt-sfx" type="checkbox" /><i></i></label>
-      <label class="row"><span><b>國語語音</b><small>活潑姊姊數「一隻、兩隻小鴨」與鼓勵（AI 語音）</small></span><input id="opt-voice" type="checkbox" /><i></i></label>
-      <label class="row"><span><b>池塘環境音</b><small>小鳥、水聲與夜晚蟲鳴</small></span><input id="opt-amb" type="checkbox" /><i></i></label>
+      <label class="row"><span><b>音效</b><small>水滴、鴨叫、搓泡泡與歡呼</small></span><input id="opt-sfx" type="checkbox" /><i></i></label>
+      <label class="row"><span><b>國語語音</b><small>姊姊數小鴨、學動物叫與鼓勵（AI 語音）</small></span><input id="opt-voice" type="checkbox" /><i></i></label>
+      <label class="row"><span><b>環境音</b><small>小鳥、水聲與夜晚蟲鳴</small></span><input id="opt-amb" type="checkbox" /><i></i></label>
       <div class="block">
         <b>遊戲時間</b>
-        <small>時間到了，玩完這一輪小鴨們就會去睡覺</small>
+        <small>兩款遊戲一起計算；時間到了，玩完這一輪就會睡覺</small>
         <div id="opt-limit" class="chips">
           <button data-min="0">不限</button>
           <button data-min="10">10 分</button>

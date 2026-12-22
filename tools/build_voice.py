@@ -36,17 +36,31 @@ LINES = [
     ('seek1', '找找看！'), ('seek2', '小鸭在哪里呢？'),
     ('done1', '全部找到了！好棒！'), ('done2', '哇！小鸭都回来了！'), ('done3', '找到全部的小鸭了！'),
     ('night', '晚安，小鸭要睡觉啰。'),
+    # 動物洗澎澎. 砰砰 is fed for 澎澎 because Taiwan says it in the first tone.
+    ('b_start', '一起来帮动物洗砰砰！'),
+    ('b_dog', '小狗来洗砰砰啰！'), ('b_cat', '小猫来洗砰砰啰！'), ('b_pig', '小猪来洗砰砰啰！'),
+    ('b_cow', '小牛来洗砰砰啰！'), ('b_sheep', '小羊来洗砰砰啰！'),
+    ('b_scrub', '搓搓搓，搓泡泡！'), ('b_tickle', '哈哈，好痒哦！'),
+    ('b_rinse', '哗啦啦，冲冲水！'), ('b_dry', '毛巾擦一擦！'),
+    ('b_clean1', '洗干净了，香喷喷！'), ('b_clean2', '哇！好干净哦！'),
+    ('b_all', '大家都洗干净了，好棒！'),
+    ('b_night', '晚安，小动物要睡觉啰。'),
+    # Animal calls, acted by the same voice. 哞 is misread, so it is fed as 谋.
+    ('s_dog', '小狗，汪汪汪！'), ('s_cat', '小猫，喵喵喵！'), ('s_pig', '小猪，齁齁齁！'),
+    ('s_cow', '小牛，谋谋谋！'), ('s_sheep', '小羊，咩——咩——！'),
 ]
 TARGET_RMS = 0.21
+GOOD_ENOUGH = 1.5
 # Wanted seconds per syllable. Short lines and goodnight are unhurried on purpose.
-PACE = {k: 0.35 for k in ('n1', 'n2', 'n3', 'n4', 'n5', 'seek1', 'night')}
+PACE = {k: 0.35 for k in ('n1', 'n2', 'n3', 'n4', 'n5', 'seek1', 'night', 'b_night',
+                          's_dog', 's_cat', 's_pig', 's_cow', 's_sheep')}
 PACE_DEFAULT = 0.27
-# Interchangeable spellings of sentence-final particles in the recogniser's output.
-SAME = {'la': 'le', 'lou': 'luo', 'lo': 'luo'}
+# The recogniser spells sentence-final particles in several interchangeable ways.
+PARTICLES = str.maketrans({'啦': '了', '咯': '啰', '喽': '啰', '囉': '啰', '喔': '哦', '噢': '哦'})
 
 
 def pinyin(s):
-    return [SAME.get(p, p) for p in lazy_pinyin(re.sub(r'[^\u4e00-\u9fff]', '', s))]
+    return lazy_pinyin(re.sub(r'[^\u4e00-\u9fff]', '', s).translate(PARTICLES))
 
 
 def trim(x, sr):
@@ -77,6 +91,13 @@ def pitch(x, sr):
     return float(np.median(f0)), float(np.std(12 * np.log2(np.array(f0) / np.median(f0))))
 
 
+def save(y, sr, path):
+    sf.write(f'{path}.wav', y, sr)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{path}.wav', '-ac', '1', '-ar', '24000',
+                    '-b:a', '64k', f'{path}.mp3'], check=True)
+    os.remove(f'{path}.wav')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--model', required=True)
@@ -96,11 +117,15 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     best = {}
     for t in range(a.takes):
+        # A line is settled once a take is right and close to the reference.
+        todo = [l for l in lines if l[0] not in best or best[l[0]][0] or best[l[0]][1] > GOOD_ENOUGH]
+        if not todo:
+            break
         torch.manual_seed(a.seed + t)
         wavs, sr = tts.generate_voice_clone(
-            text=[s for _, s in lines], language=['Chinese'] * len(lines),
-            voice_clone_prompt=prompt * len(lines), max_new_tokens=80)
-        for (key, text), w in zip(lines, wavs):
+            text=[s for _, s in todo], language=['Chinese'] * len(todo),
+            voice_clone_prompt=prompt * len(todo), max_new_tokens=90)
+        for (key, text), w in zip(todo, wavs):
             y = trim(w, sr)
             st = rec.create_stream()
             st.accept_waveform(sr, y.astype(np.float32))
@@ -112,15 +137,11 @@ def main():
             print(f'  take {t} {key:6s} ok={ok} f0={f0:.0f} spread={spread:.1f} '
                   f'len={len(y) / sr:.2f}s off={off:.1f} heard={st.result.text}', flush=True)
             if key not in best or (not ok, off) < best[key][:2]:
-                best[key] = (not ok, off, t, y, sr)
+                best[key] = (not ok, off, t, len(y) / sr)
+                save(y, sr, os.path.join(a.out, key))
     failed = [k for k in best if best[k][0]]
-    for key, (bad, off, t, y, sr) in best.items():
-        wav = os.path.join(a.out, f'{key}.wav')
-        sf.write(wav, y, sr)
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-ac', '1', '-ar', '24000',
-                        '-b:a', '64k', os.path.join(a.out, f'{key}.mp3')], check=True)
-        os.remove(wav)
-        print(f'{key:6s} take={t} ok={not bad} off={off:.1f} len={len(y) / sr:.2f}s')
+    for key, (bad, off, t, sec) in best.items():
+        print(f'{key:6s} take={t} ok={not bad} off={off:.1f} len={sec:.2f}s')
     print('ALL OK' if not failed else f'CHECK THESE BY EAR: {failed}')
 
 
