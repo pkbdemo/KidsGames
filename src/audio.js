@@ -38,6 +38,14 @@ export const VOICE_LINES = {
   m_star: '來唱，小星星！', m_tiger: '來唱，兩隻老虎！', m_farm: '來唱，王老先生有塊地！', m_bee: '來唱，小蜜蜂！',
   m_all: '大家一起唱！', m_done1: '唱得真好聽！', m_done2: '好棒喔，拍拍手！', m_next: '再唱一首吧！',
   m_night: '音樂會結束囉，晚安。',
+  // 小火車接朋友
+  r_start: '小火車來囉！', r_tap: '點一點小動物，請牠上車！', r_last: '還有一位朋友！',
+  r_go: '大家坐好囉，點火車出發！', r_tunnel: '過山洞囉！', r_park: '遊樂園到囉！',
+  r_sea: '海邊到囉！', r_snow: '雪山到囉！', r_off: '點一點小動物，請牠下車！',
+  r_fun1: '大家玩得好開心！', r_fun2: '謝謝你，小火車！', r_next: '再去接朋友吧！',
+  r_night: '小火車休息囉，晚安。', r_dog: '小狗上車！', r_cat: '小貓上車！',
+  r_pig: '小豬上車！', r_cow: '小牛上車！', r_sheep: '小羊上車！',
+  r_rabbit: '小兔上車！', r_bear: '小熊上車！',
 };
 const VOICE_CACHE_MAX = 12;
 
@@ -426,6 +434,53 @@ export class Sound {
       this._tone(PENTA[n] * 0.5, t + i * 0.48, { vol: 0.13, dur: 1.2, attack: 0.01 });
       this._tone(PENTA[n] * 1.5, t + i * 0.48, { vol: 0.02, dur: 0.5, attack: 0.01 });
     });
+  }
+
+  /* ---------- the little train ---------- */
+
+  // Steam whistle: a soft chord held for `dur` seconds.
+  whistle(dur = 0.5, vol = 1) {
+    if (!this._ready) return;
+    const t = this.now;
+    [523, 659, 784].forEach((f, i) => {
+      const o = this.ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(f * 0.94, t);
+      o.frequency.exponentialRampToValueAtTime(f, t + 0.07);
+      o.frequency.setValueAtTime(f, t + dur);
+      o.frequency.exponentialRampToValueAtTime(f * 0.95, t + dur + 0.12);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime([0.1, 0.075, 0.06][i] * vol, t + 0.05);
+      g.gain.setValueAtTime([0.1, 0.075, 0.06][i] * vol, t + dur);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.14);
+      o.connect(g);
+      g.connect(this.sfx);
+      o.start(t);
+      o.stop(t + dur + 0.2);
+    });
+    this._noise(t, { freq: 2600, q: 0.8, vol: 0.03 * vol, dur: dur + 0.1, attack: 0.05 });
+  }
+
+  // One puff of the engine; every fourth is stronger, and a tune trots along.
+  chug(i, vol = 1) {
+    if (!this._ready) return;
+    const t = this.now;
+    const strong = i % 4 === 0;
+    this._noise(t, { freq: strong ? 480 : 760, q: 0.8, vol: (strong ? 0.2 : 0.11) * vol, dur: 0.13, attack: 0.012 });
+    if (strong) this._tone(98, t, { from: 130, glide: 0.05, vol: 0.13 * vol, dur: 0.14 });
+    const n = [0, -1, 2, 3, 4, -1, 3, 2, 1, -1, 2, 1, 0, -1, 2, -1][i % 16];
+    if (n >= 0) this._pluck(PENTA[n], t, 0.075 * vol, 0.4);
+  }
+
+  steam(dur = 0.7) {
+    if (this._ready) this._noise(this.now, { type: 'highpass', freq: 3000, to: 1800, vol: 0.075, dur, attack: 0.04 });
+  }
+
+  bell() {
+    if (!this._ready) return;
+    const t = this.now;
+    for (const k of [0, 0.22]) for (const [f, v] of [[1319, 0.09], [2637, 0.03], [3520, 0.015]]) this._tone(f, t + k, { vol: v, dur: 0.7, attack: 0.003 });
   }
 
   /* ---------- the animal concert ---------- */

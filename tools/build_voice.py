@@ -61,11 +61,19 @@ LINES = [
     ('m_star', '来唱，小星星！'), ('m_tiger', '来唱，两只老虎！'), ('m_farm', '来唱，王老先生有块地！'), ('m_bee', '来唱，小蜜蜂！'),
     ('m_all', '大家一起唱！'), ('m_done1', '唱得真好听！'), ('m_done2', '好棒哦，拍拍手！'), ('m_next', '再唱一首吧！'),
     ('m_night', '音乐会结束啰，晚安。'),
+    # 小火車接朋友
+    ('r_start', '小火车来啰！'), ('r_tap', '点一点小动物，请它上车！'), ('r_last', '还有一位朋友！'),
+    ('r_go', '大家坐好啰，点火车出发！'), ('r_tunnel', '过山洞啰！'), ('r_park', '游乐园到啰！'),
+    ('r_sea', '海边到啰！'), ('r_snow', '雪山到啰！'), ('r_off', '点一点小动物，请它下车！'),
+    ('r_fun1', '大家玩得好开心！'), ('r_fun2', '谢谢你，小火车！'), ('r_next', '再去接朋友吧！'),
+    ('r_night', '小火车休息啰，晚安。'), ('r_dog', '小狗上车！'), ('r_cat', '小猫上车！'),
+    ('r_pig', '小猪上车！'), ('r_cow', '小牛上车！'), ('r_sheep', '小羊上车！'),
+    ('r_rabbit', '小兔上车！'), ('r_bear', '小熊上车！'),
 ]
 TARGET_RMS = 0.21
 GOOD_ENOUGH = 1.5
 # Wanted seconds per syllable. Short lines and goodnight are unhurried on purpose.
-PACE = {k: 0.31 for k in ('n1', 'n2', 'n3', 'n4', 'n5', 'night', 'b_night', 'm_night',
+PACE = {k: 0.31 for k in ('n1', 'n2', 'n3', 'n4', 'n5', 'night', 'b_night', 'm_night', 'r_night',
                           's_dog', 's_cat', 's_pig', 's_cow', 's_sheep')}
 PACE.update({k: 0.31 for k, _ in LINES if k.startswith('t_')})  # bedtime: slow
 PACE_DEFAULT = 0.24  # the reference itself talks at 0.20

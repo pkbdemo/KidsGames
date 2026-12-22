@@ -2,7 +2,7 @@
  * 鴨鴨樂園 — gentle tap games for 3-year-olds.
  *
  * This file is the shell: game menu, input, parent panel, play-time limit and
- * the frame loop. Each game (duck.js, bath.js, town.js, band.js) is an object with
+ * the frame loop. Each game (duck.js, bath.js, town.js, band.js, train.js) is an object with
  *   resize(W, H, safe) update(dt) render() start() reset() goSleep()
  *   tap(x, y) drag(x, y) timeUp(overSec) extendTime() sleeping sleepText
  *
@@ -16,12 +16,14 @@ import { duckGame } from './duck.js';
 import { bathGame } from './bath.js';
 import { townGame } from './town.js';
 import { bandGame } from './band.js';
+import { trainGame } from './train.js';
+import { LIVERY, ENGINE_W, FLOOR, drawEngine, drawCar } from './trainart.js';
 
-export const APP_VERSION = 'v18.0';
+export const APP_VERSION = 'v19.0';
 
 const $ = (id) => document.getElementById(id);
 
-const GAMES = { duck: duckGame, bath: bathGame, town: townGame, band: bandGame }; // by card
+const GAMES = { duck: duckGame, bath: bathGame, town: townGame, band: bandGame, train: trainGame }; // by card
 
 let game = duckGame; // the pond doubles as the menu's backdrop
 let playing = false;
@@ -183,6 +185,40 @@ picture('pic-band', (c, w, h) => {
     c.restore();
   }
   for (const [x, y, s, color] of [[0.24, 0.2, 0.1, '#5FA9D6'], [0.77, 0.22, 0.11, '#7CC66B'], [0.62, 0.1, 0.075, '#FF7E8B']]) Art.drawNote(c, w * x, h * y, h * s, color);
+});
+
+picture('pic-train', (c, w, h) => {
+  const sky = c.createLinearGradient(0, 0, 0, h * 0.7);
+  sky.addColorStop(0, '#9BDAF3');
+  sky.addColorStop(1, '#EAF7E6');
+  c.fillStyle = sky;
+  c.fillRect(0, 0, w, h);
+  const blob = (x, y, rx, ry, color) => { c.fillStyle = color; c.beginPath(); c.ellipse(w * x, h * y, w * rx, h * ry, 0, 0, Math.PI * 2); c.fill(); };
+  blob(0.2, 0.84, 0.42, 0.42, '#B9DFB0');
+  blob(0.82, 0.86, 0.46, 0.34, '#A4D69C');
+  c.fillStyle = '#8CCB7D';
+  c.fillRect(0, h * 0.78, w, h);
+  c.fillStyle = '#A67C5B';
+  for (let x = 6; x < w; x += 36) c.fillRect(x, h * 0.9, 18, h * 0.05);
+  c.fillStyle = '#8A8798';
+  c.fillRect(0, h * 0.885, w, h * 0.022);
+  for (const [x, y, r] of [[0.75, 0.2, 0.05], [0.66, 0.12, 0.065], [0.55, 0.08, 0.075]]) blob(x, y, r, r * 1.5, '#FFFFFF');
+  const q = w / 3.75;
+  c.save();
+  c.translate(w * 0.015, h * 0.89);
+  c.scale(q, q);
+  drawCar(c, LIVERY[0], { w: 1.98, down: 2, up: 0 }, 0, () => {
+    for (const [kind, x] of [['rabbit', 0.52], ['dog', 1.46]]) {
+      c.save();
+      c.translate(x, -FLOOR);
+      c.scale(1.24, 1.24);
+      drawAnimal(c, kind, { acc: true, happy: true, inTub: true, mouth: 0.7 });
+      c.restore();
+    }
+  });
+  c.translate(3.66 - ENGINE_W, 0);
+  drawEngine(c, LIVERY[0], {});
+  c.restore();
 });
 
 /* ------------------------------------------------------------------ */
@@ -368,7 +404,7 @@ resize();
 requestAnimationFrame(frame);
 if (window.__DUCK_TEST__) {
   window.__duck = {
-    G: duckGame.G, B: bathGame.B, N: townGame.N, M: bandGame.M, sound, play, toMenu, duckGame, bathGame, townGame, bandGame,
+    G: duckGame.G, B: bathGame.B, N: townGame.N, M: bandGame.M, T: trainGame.T, sound, play, toMenu, duckGame, bathGame, townGame, bandGame, trainGame,
     goSleep: () => game.goSleep(), setPlaySec: (s) => { playSec = s; },
     get L() { return game.L; },
   };

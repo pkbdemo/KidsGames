@@ -70,12 +70,14 @@ button { font: inherit; color: inherit; }
   text-shadow: 0 3px 0 rgba(255, 255, 255, .75);
 }
 
-.cards { display: grid; grid-template-columns: auto auto; gap: clamp(14px, 3.6vmin, 36px); }
+.cards { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(12px, 3.2vmin, 32px); max-width: calc(2 * min(42vw, 27vh, 340px) + 40px); }
+/* tablets: three and two */
+@media (min-aspect-ratio: 1/1) { .cards { max-width: calc(3 * min(27vw, 36vh, 330px) + 80px); } }
 /* wide but low, like a phone on its side: all in one row */
-@media (min-aspect-ratio: 8/5) { .cards { grid-template-columns: repeat(4, auto); gap: clamp(10px, 2vw, 30px); } }
+@media (min-aspect-ratio: 8/5) { .cards { flex-wrap: nowrap; max-width: none; gap: clamp(8px, 1.4vw, 26px); } }
 
 .game-card {
-  --w: min(42vw, 36vh, 340px);
+  --w: min(42vw, 27vh, 340px);
   pointer-events: auto;
   width: var(--w);
   padding: 9px 9px 8px;
@@ -87,10 +89,12 @@ button { font: inherit; color: inherit; }
   touch-action: manipulation;
   animation: bob 2.4s ease-in-out infinite;
 }
-@media (min-aspect-ratio: 8/5) { .game-card { --w: min(21vw, 62vh, 340px); } }
+@media (min-aspect-ratio: 1/1) { .game-card { --w: min(27vw, 36vh, 330px); } }
+@media (min-aspect-ratio: 8/5) { .game-card { --w: min(17.4vw, 62vh, 320px); } }
 .game-card:nth-child(2) { animation-delay: -.8s; }
 .game-card:nth-child(3) { animation-delay: -1.6s; }
 .game-card:nth-child(4) { animation-delay: -2.1s; }
+.game-card:nth-child(5) { animation-delay: -.4s; }
 .game-card canvas { display: block; width: 100%; aspect-ratio: 8 / 5; border-radius: 20px; }
 .game-card span {
   display: block;

@@ -1,7 +1,7 @@
 // 鴨鴨樂園 service worker.
 // Network-first for everything (files are tiny and unhashed), cache as the
 // offline fallback. Bump CACHE_NAME on every release.
-const CACHE_NAME = 'duck-park-v18-0';
+const CACHE_NAME = 'duck-park-v19-0';
 const CORE = [
   './',
   './index.html',
@@ -14,6 +14,8 @@ const CORE = [
   './src/bath.js',
   './src/town.js',
   './src/band.js',
+  './src/train.js',
+  './src/trainart.js',
   './src/animals.js',
   './src/draw.js',
   './src/audio.js',
@@ -87,6 +89,26 @@ const CORE = [
   './voice/m_done2.mp3',
   './voice/m_next.mp3',
   './voice/m_night.mp3',
+  './voice/r_start.mp3',
+  './voice/r_tap.mp3',
+  './voice/r_last.mp3',
+  './voice/r_go.mp3',
+  './voice/r_tunnel.mp3',
+  './voice/r_park.mp3',
+  './voice/r_sea.mp3',
+  './voice/r_snow.mp3',
+  './voice/r_off.mp3',
+  './voice/r_fun1.mp3',
+  './voice/r_fun2.mp3',
+  './voice/r_next.mp3',
+  './voice/r_night.mp3',
+  './voice/r_dog.mp3',
+  './voice/r_cat.mp3',
+  './voice/r_pig.mp3',
+  './voice/r_cow.mp3',
+  './voice/r_sheep.mp3',
+  './voice/r_rabbit.mp3',
+  './voice/r_bear.mp3',
 ];
 
 self.addEventListener('install', (event) => {
