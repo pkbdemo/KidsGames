@@ -7,7 +7,8 @@ whose pitch and pace sit closest to the reference, so all lines sound like one
 person -> trim, even out loudness, 24 kHz mono 64 kbps MP3.
 
 voice_ref.mp3 is itself synthetic: Qwen3-TTS 1.7B VoiceDesign, prompted for a
-bright, playful young Taiwanese woman playing hide-and-seek with children.
+woman in her twenties with a warm, round voice and a Taiwanese accent, chatting
+naturally and at ease with a small child.
 No real person's voice was cloned. To change the voice, replace that file and
 REF_TEXT.
 
@@ -59,10 +60,10 @@ LINES = [
 TARGET_RMS = 0.21
 GOOD_ENOUGH = 1.5
 # Wanted seconds per syllable. Short lines and goodnight are unhurried on purpose.
-PACE = {k: 0.35 for k in ('n1', 'n2', 'n3', 'n4', 'n5', 'seek1', 'night', 'b_night',
+PACE = {k: 0.31 for k in ('n1', 'n2', 'n3', 'n4', 'n5', 'seek1', 'night', 'b_night',
                           's_dog', 's_cat', 's_pig', 's_cow', 's_sheep')}
-PACE.update({k: 0.35 for k, _ in LINES if k.startswith('t_')})  # bedtime: slow
-PACE_DEFAULT = 0.27
+PACE.update({k: 0.31 for k, _ in LINES if k.startswith('t_')})  # bedtime: slow
+PACE_DEFAULT = 0.24  # the reference itself talks at 0.20
 # The recogniser spells sentence-final particles in several interchangeable ways.
 PARTICLES = str.maketrans({'啦': '了', '咯': '啰', '喽': '啰', '囉': '啰', '喔': '哦', '噢': '哦'})
 
