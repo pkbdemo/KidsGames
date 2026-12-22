@@ -16,7 +16,7 @@ import { duckGame } from './duck.js';
 import { bathGame } from './bath.js';
 import { townGame } from './town.js';
 
-export const APP_VERSION = 'v17.2';
+export const APP_VERSION = 'v17.3';
 
 const $ = (id) => document.getElementById(id);
 

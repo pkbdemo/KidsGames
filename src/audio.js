@@ -35,6 +35,15 @@ export const VOICE_LINES = {
 };
 const VOICE_CACHE_MAX = 12;
 
+// Network first, but lines load one after another, so a request that hangs would
+// silence all the lines behind it: after 1.5 s use the copy saved for offline play.
+async function fetchVoice(url) {
+  const net = fetch(url);
+  const saved = new Promise((ok) => setTimeout(ok, 1500)).then(() => caches.match(url)).catch(() => null);
+  const first = await Promise.race([net, saved]);
+  return first && first.ok ? first : net;
+}
+
 export class Sound {
   constructor() {
     this.ctx = null;
@@ -429,7 +438,7 @@ export class Sound {
     }
     if (this.clipPending.has(key)) return this.clipPending.get(key);
     const job = this.clipQueue.then(async () => {
-      const res = await fetch(`./voice/${key}.mp3`);
+      const res = await fetchVoice(`./voice/${key}.mp3`);
       if (!res.ok) throw new Error(`voice ${key}: ${res.status}`);
       const data = await res.arrayBuffer();
       // callback form works on old Safari too

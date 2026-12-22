@@ -1,7 +1,7 @@
 // 鴨鴨樂園 service worker.
 // Network-first for everything (files are tiny and unhashed), cache as the
 // offline fallback. Bump CACHE_NAME on every release.
-const CACHE_NAME = 'duck-park-v17-2';
+const CACHE_NAME = 'duck-park-v17-3';
 const CORE = [
   './',
   './index.html',
@@ -30,7 +30,8 @@ const CORE = [
   './voice/n4.mp3',
   './voice/n5.mp3',
   './voice/night.mp3',
-  './voice/seek1.mp3',
+  './voice/tail.mp3',
+  './voice/last.mp3',
   './voice/seek2.mp3',
   './voice/start.mp3',
   './voice/b_start.mp3',
@@ -70,7 +71,8 @@ const CORE = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(CORE)).catch(() => {}));
+  // One by one: addAll() would keep nothing at all if a single file were missing.
+  event.waitUntil(caches.open(CACHE_NAME).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => {})))).catch(() => {}));
   self.skipWaiting();
 });
 
