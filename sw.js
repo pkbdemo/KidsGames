@@ -1,7 +1,7 @@
 // 鴨鴨樂園 service worker.
 // Network-first for everything (files are tiny and unhashed), cache as the
 // offline fallback. Bump CACHE_NAME on every release.
-const CACHE_NAME = 'duck-park-v16-0';
+const CACHE_NAME = 'duck-park-v16-1';
 const CORE = [
   './',
   './index.html',
@@ -41,7 +41,7 @@ const CORE = [
   './voice/b_scrub.mp3',
   './voice/b_tickle.mp3',
   './voice/b_rinse.mp3',
-  './voice/b_dry.mp3',
+  './voice/b_dry.mp3', './voice/b_last.mp3',
   './voice/b_clean1.mp3',
   './voice/b_clean2.mp3',
   './voice/b_all.mp3',

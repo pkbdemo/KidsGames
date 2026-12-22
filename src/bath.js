@@ -1,15 +1,18 @@
 /**
  * 動物洗澎澎 — bath time for five muddy animals.
  *
- * Scrub the mud into suds, rinse, towel dry; then the animal hops out,
- * says its name and joins its friends. Any tap near the animal helps, sliding
- * a finger works too but is never needed, and nothing can go wrong.
+ * Three steps, one rule: tap a thing on the animal and it is gone. Mud turns
+ * into suds, suds are rinsed off, water drops are towelled away. What is left
+ * to do is exactly what can be seen, a hand points at the next one, and the
+ * badges on the tub show the steps. Then the animal hops out, says its name
+ * and joins its friends. Any tap near the animal helps, sliding a finger works
+ * too but is never needed, and nothing can go wrong.
  * Outside the window the day goes from morning to starry night.
  */
 
 import { TAU, clamp, lerp, rand, pick, shuffle, easeOutBack, easeOutCubic, easeInOutSine } from './util.js';
 import * as Art from './draw.js';
-import { KINDS, MUD, drawAnimal, drawHead, drawPaws, drawMud, drawFoam } from './animals.js';
+import { KINDS, MUD, drawAnimal, drawHead, drawPaws, drawMud, drawFoam, drawDrop } from './animals.js';
 import { Particles, Timers } from './fx.js';
 import { ctx, sound, buzz } from './app.js';
 
@@ -21,8 +24,9 @@ const ROOM = [
 ];
 const DAY = [0, 1, 1, 2, 3]; // time of day for each bath
 const VOICE_PRELOAD = ['b_start', 'b_scrub', 'b_rinse', 'b_dry'];
-const RINSES = 3;
-const RUBS = 3;
+const DROPS = [[-0.17, -0.8], [0.23, -0.5], [-0.02, -0.33]];
+const STEPS = ['scrub', 'rinse', 'dry'];
+const LINE = { scrub: 'b_scrub', rinse: 'b_rinse', dry: 'b_dry' };
 const TUB = { body: '#F58F7C', shade: '#E0766A', hi: '#FFB3A2', rim: '#FFF6EA', rimShade: '#EBD9C6', foot: '#EDBE5A' };
 const WATER = '#A9DDEC';
 
@@ -45,7 +49,9 @@ const B = {
   ducky: { hop: 9 },
   tubWob: 9,
   idle: 0,
+  stepT: 0, // seconds since this step began
   nags: 0,
+  badge: [0, 0, 0], // how full each step's ring is drawn
   tod: 0,
   todT: 1,
   palFrom: Art.PALETTES[0],
@@ -145,8 +151,10 @@ function resize(W, H, safe) {
 function makeStar(kind) {
   return {
     kind, in: 0, out: -1, call: 9, blinkAt: B.t + rand(1, 3), blinkT: 9, giggle: 9,
-    mud: MUD.map(() => ({ hp: 2, k: 1, foam: 0, hit: 9 })),
-    crown: 0, rinsed: 0, rubbed: 0, spray: 0, rub: 9, wet: 0, poof: 9, clean: false,
+    mud: MUD.map(() => ({ on: true, k: 1, foam: 0, suds: true })),
+    drops: DROPS.map(() => ({ on: true, k: 0 })),
+    done: [0, 0, 0], // finished parts of each step, 0..1
+    spray: 0, aim: MUD[0], rub: 9, poof: 9, clean: false,
   };
 }
 
@@ -191,84 +199,92 @@ function nextAnimal() {
     sound.splash(1);
     splash(L.cx, L.rimY, 14);
     B.tubWob = 0;
-    B.state = 'scrub';
-    B.idle = 0;
-    B.nags = 0;
+    startStep(0);
   });
-  after(2.7, () => { if (B.state === 'scrub') sound.say('b_scrub'); });
 }
 
-const MUD_REACH = 0.15; // for sliding fingers, in animal heights
+const SLIDE_REACH = 0.15; // for sliding fingers, in animal heights
 
-function scrub(i) {
-  const s = B.star;
-  const m = s.mud[i];
-  if (!m || m.hp <= 0 || m.hit < 0.22) return;
-  m.hp -= 1;
-  m.hit = 0;
+function startStep(i) {
+  B.state = STEPS[i];
   B.idle = 0;
-  const p = mudPos(i);
-  B.sponge.tx = p.x;
-  B.sponge.ty = p.y;
-  B.sponge.rub = 0;
-  sound.scrub();
-  for (let k = 0; k < 3; k++) after(0.1 + k * 0.1, () => blow(p.x + rand(-0.12, 0.12) * L.A, p.y - L.A * 0.05, rand(0.5, 1)));
-  if (m.hp > 0) return;
-  buzz();
-  const left = s.mud.filter((q) => q.hp > 0).length;
-  after(0.25, () => { sound.chime(MUD.length - left); fx.sparkles(p.x, p.y, 5, L.A * 0.2, L.S); });
-  if (left === 2) { s.giggle = 0; sound.say('b_tickle'); }
-  if (left === 0) {
-    B.state = 'pause';
-    s.giggle = 0;
-    after(0.75, () => {
-      B.state = 'rinse';
-      B.idle = 0;
-      B.nags = 0;
-      B.shower.wob = 0;
-      restSponge(false);
-      sound.say('b_rinse');
-    });
+  B.stepT = 0;
+  B.nags = 0;
+  B.hitAt = -1;
+  if (i === 1) B.shower.wob = 0;
+  if (i === 2) { // the towel comes off its rail
+    B.sponge.x = L.towel.x;
+    B.sponge.y = L.towel.y + L.towel.h * 0.4;
+    sound.towel();
   }
+  restSponge(false);
+  after(i ? 0.1 : 0.9, () => { if (B.state === STEPS[i]) sound.say(LINE[STEPS[i]]); });
 }
 
-function spray() {
+// Everything still to be tapped in this step.
+function targets() {
   const s = B.star;
+  if (!s) return [];
+  const spot = (at, i) => ({ i, x: L.cx + at[0] * L.A, y: L.sitY + at[1] * L.A });
+  if (B.state === 'scrub') return MUD.map(spot).filter((t) => s.mud[t.i].on);
+  if (B.state === 'rinse') return MUD.map(spot).filter((t) => s.mud[t.i].suds);
+  if (B.state === 'dry') return DROPS.map(spot).filter((t) => s.drops[t.i].on);
+  return [];
+}
+
+// One tap clears one target, always.
+function clear(t, x, y) {
+  if (B.stepT - B.hitAt < 0.16) { blow(x, y, 0.7); return; }
+  const s = B.star;
+  const step = STEPS.indexOf(B.state);
+  const total = B.state === 'dry' ? DROPS.length : MUD.length;
+  B.hitAt = B.stepT;
   B.idle = 0;
-  if (s.spray > 0.25) { sound.plop(4, 0.5); return; }
-  s.spray = 1.15;
-  s.rinsed += 1;
-  s.wet = 1;
-  sound.shower(1.2);
-  buzz(12);
-  if (s.rinsed < RINSES) return;
+  buzz();
+  if (step === 0) {
+    s.mud[t.i].on = false;
+    useTool(t);
+    sound.scrub();
+    for (let k = 0; k < 3; k++) after(0.1 + k * 0.1, () => blow(t.x + rand(-0.12, 0.12) * L.A, t.y - L.A * 0.05, rand(0.5, 1)));
+  } else if (step === 1) {
+    s.mud[t.i].suds = false;
+    s.spray = 0.6;
+    s.aim = MUD[t.i];
+    sound.shower(0.6);
+  } else {
+    s.drops[t.i].on = false;
+    useTool(t);
+    sound.towel();
+  }
+  const left = targets().length;
+  s.done[step] = 1 - left / total;
+  after(0.2, () => { sound.chime(total - left + step); fx.sparkles(t.x, t.y, 6, L.A * 0.2, L.S); });
+  if (step === 0 && left === 3) { s.giggle = 0; if (B.stepT > 2.6) sound.say('b_tickle'); }
+  else if (left === 1 && B.stepT > 2.6) sound.say('b_last');
+  if (left === 0) finishStep(step);
+}
+
+function finishStep(step) {
+  const s = B.star;
   B.state = 'pause';
-  after(1.35, () => {
-    s.mud.forEach((m) => { m.foam = 0; });
-    B.state = 'dry';
-    B.idle = 0;
-    B.nags = 0;
-    B.towel.wob = 0;
-    sound.say('b_dry');
-  });
-}
-
-function dry() {
-  const s = B.star;
-  B.idle = 0;
-  if (s.rub < 0.5) { sound.rustle(); return; }
-  s.rub = 0;
-  s.rubbed += 1;
   s.giggle = 0;
-  sound.towel();
-  if (s.rubbed < RUBS) return;
-  B.state = 'pause';
-  after(0.75, finish);
+  if (step === 2) after(0.35, () => { s.rub = 0; sound.towel(); }); // one big cuddle in the towel
+  after(0.55, () => {
+    const b = badgePos(step);
+    sound.found(step * 2 + 1);
+    fx.sparkles(b.x, b.y, 10, L.A * 0.3, L.S);
+  });
+  after(step === 2 ? 1.15 : 1.2, () => (step === 2 ? finish() : startStep(step + 1)));
+}
+
+function useTool(t) {
+  B.sponge.tx = t.x;
+  B.sponge.ty = t.y;
+  B.sponge.rub = 0;
 }
 
 function finish() {
   const s = B.star;
-  s.wet = 0;
   s.clean = true;
   s.poof = 0;
   B.state = 'done';
@@ -327,8 +343,9 @@ function goSleep() {
   B.state = 'sleep';
   B.sleepPending = false;
   if (B.star) { // mid-bath: the last of the mud melts away and it dozes off in the tub
-    Object.assign(B.star, { spray: 0, rub: 9, out: -1, wet: 0, rinsed: RINSES, clean: true });
-    B.star.mud.forEach((m) => { m.hp = 0; });
+    Object.assign(B.star, { spray: 0, rub: 9, out: -1, clean: true, done: [1, 1, 1] });
+    B.star.mud.forEach((m) => { m.on = m.suds = false; });
+    B.star.drops.forEach((d) => { d.on = false; });
   }
   restSponge(false);
   setTod(3);
@@ -343,7 +360,7 @@ function goSleep() {
 /* Little helpers                                                      */
 /* ------------------------------------------------------------------ */
 
-const mudPos = (i) => ({ x: L.cx + MUD[i][0] * L.A, y: L.sitY + MUD[i][1] * L.A });
+const badgePos = (i) => ({ x: L.cx + (i - 1) * L.A * 0.29, y: L.rimY + L.A * 0.265 });
 const spongeHome = () => ({ x: L.cx + L.tubW * 0.36, y: L.rimY - L.A * 0.035 });
 
 function restSponge(now) {
@@ -366,9 +383,9 @@ function popBubble(b) {
 
 function heart(x, y) { fx.add({ type: 'heart', x, y, vy: -L.S * 0.12, vx: rand(-10, 10), size: L.S * rand(0.04, 0.06), life: 1.6 }); }
 
-function splash(x, y, n) {
+function splash(x, y, n, spread = 0.4) {
   for (let i = 0; i < n; i++) {
-    fx.add({ type: 'drop', x: x + rand(-0.4, 0.4) * L.A, y, vx: rand(-0.6, 0.6) * L.A, vy: -rand(0.8, 1.6) * L.A, g: L.A * 4.4, size: L.A * rand(0.013, 0.024), life: 0.75, color: WATER });
+    fx.add({ type: 'drop', x: x + rand(-spread, spread) * L.A, y, vx: rand(-0.6, 0.6) * L.A, vy: -rand(0.8, 1.6) * L.A, g: L.A * 4.4, size: L.A * rand(0.013, 0.024), life: 0.75, color: WATER });
   }
 }
 
@@ -379,14 +396,12 @@ function splash(x, y, n) {
 const busyWith = (x, y) => Math.abs(x - L.cx) < L.A * 0.46 && y > L.headTop - L.A * 0.06 && y < L.rimY + L.A * 0.16;
 const near = (x, y, o, r) => Math.hypot(x - o.x, y - o.y) < r;
 
-function nearestMud(x, y, reach) {
-  let best = -1, bd = reach;
-  B.star.mud.forEach((m, i) => {
-    if (m.hp <= 0) return;
-    const p = mudPos(i);
-    const d = Math.hypot(x - p.x, y - p.y);
-    if (d < bd) { bd = d; best = i; }
-  });
+function nearest(x, y, reach) {
+  let best = null, bd = reach;
+  for (const t of targets()) {
+    const d = Math.hypot(x - t.x, y - t.y);
+    if (d < bd) { bd = d; best = t; }
+  }
   return best;
 }
 
@@ -398,9 +413,11 @@ function tap(x, y) {
   const onTowel = Math.abs(x - tw.x) < Math.max(tw.w * 0.65, 38) && y > tw.y - 12 && y < tw.y + tw.h + 12;
   const onStar = B.star && busyWith(x, y);
 
-  if (B.state === 'scrub' && onStar) { scrub(nearestMud(x, y, Infinity)); return; }
-  if (B.state === 'rinse' && (onStar || onShower)) { spray(); return; }
-  if (B.state === 'dry' && (onStar || onTowel)) { dry(); return; }
+  const onBadge = Math.abs(x - L.cx) < L.A * 0.44 && Math.abs(y - badgePos(0).y) < L.A * 0.13;
+  if (LINE[B.state] && (onStar || onBadge || (B.state === 'rinse' && onShower) || (B.state === 'dry' && onTowel))) {
+    clear(nearest(x, y, Infinity), x, y);
+    return;
+  }
 
   const b = B.bubbles.find((q) => near(x, y, q, Math.max(q.r * 1.5, 30)));
   if (b) { popBubble(b); return; }
@@ -434,12 +451,12 @@ function tap(x, y) {
   sound.pop(Math.floor((x / L.W) * 5));
 }
 
-// Sliding a finger over the mud scrubs it, over bubbles pops them.
+// Sliding a finger over the targets clears them, over bubbles pops them.
 function drag(x, y) {
   if (B.sleeping) return;
-  if (B.state === 'scrub') {
-    const i = nearestMud(x, y, L.A * MUD_REACH);
-    if (i >= 0) { scrub(i); return; }
+  if (LINE[B.state]) {
+    const t = nearest(x, y, L.A * SLIDE_REACH);
+    if (t) { if (B.stepT - B.hitAt >= 0.16) clear(t, x, y); return; }
   }
   const b = B.bubbles.find((q) => q.age > 0.35 && near(x, y, q, Math.max(q.r * 1.2, 20)));
   if (b) popBubble(b);
@@ -449,26 +466,12 @@ function drag(x, y) {
 /* Update                                                              */
 /* ------------------------------------------------------------------ */
 
-const NAG = { scrub: 'b_scrub', rinse: 'b_rinse', dry: 'b_dry' };
-
-function hint() {
+// The pointing hand is always there; after a while also say it again.
+function remind() {
   B.nags += 1;
-  if (B.state === 'scrub') {
-    const i = B.star.mud.findIndex((m) => m.hp > 0);
-    const p = mudPos(i);
-    B.sponge.tx = p.x;
-    B.sponge.ty = p.y;
-    B.sponge.rub = 0.2;
-    fx.sparkles(p.x, p.y, 5, L.A * 0.2, L.S);
-  } else if (B.state === 'rinse') {
-    B.shower.wob = 0;
-    splash(L.shower.x - L.shower.r * 0.5, L.shower.y + L.shower.r, 3);
-  } else {
-    B.towel.wob = 0;
-    fx.sparkles(L.towel.x, L.towel.y + L.towel.h * 0.4, 5, L.towel.w, L.S);
-  }
+  if (B.state === 'rinse') B.shower.wob = 0;
   sound.plop(5, 0.5);
-  if (B.nags % 3 === 2) sound.say(NAG[B.state]);
+  if (B.nags <= 3) sound.say(LINE[B.state]);
 }
 
 function update(dt) {
@@ -491,7 +494,7 @@ function update(dt) {
   const k = 1 - Math.exp(-16 * dt);
   sp.x += (sp.tx - sp.x) * k;
   sp.y += (sp.ty - sp.y) * k;
-  if (sp.rub > 1.6 && B.state === 'scrub') restSponge(false);
+  if (sp.rub > 0.7) restSponge(false);
 
   const s = B.star;
   if (s) {
@@ -499,21 +502,19 @@ function update(dt) {
     if (s.out >= 0) s.out = Math.min(1, s.out + dt / 0.85);
     for (const key of ['call', 'giggle', 'rub', 'poof', 'blinkT']) s[key] += dt;
     if (B.t > s.blinkAt) { s.blinkT = 0; s.blinkAt = B.t + rand(2, 5); }
-    let foamLeft = 1;
     if (s.spray > 0) {
       s.spray -= dt;
-      if (Math.random() < dt * 34) splash(L.cx + rand(-0.3, 0.3) * L.A, L.sitY - L.A * rand(0.5, 0.9), 1);
+      if (Math.random() < dt * 40) splash(L.cx + (s.aim[0] + rand(-0.1, 0.1)) * L.A, L.sitY + s.aim[1] * L.A, 1, 0);
     }
-    foamLeft = 1 - clamp((s.rinsed - Math.max(0, s.spray) / 1.15) / RINSES, 0, 1);
+    const ease = (from, to, v) => from + (to - from) * (1 - Math.exp(-v * dt));
     for (const m of s.mud) {
-      m.hit += dt;
-      m.k += (m.hp / 2 - m.k) * (1 - Math.exp(-7 * dt));
-      const want = (m.hp === 2 ? 0 : m.hp === 1 ? 0.6 : 1) * foamLeft;
-      m.foam += (want - m.foam) * (1 - Math.exp(-6 * dt));
+      m.k = ease(m.k, m.on ? 1 : 0, 9);
+      m.foam = ease(m.foam, !m.on && m.suds ? 1 : 0, 8);
     }
-    const scrubbed = s.mud.filter((m) => m.hp <= 0).length / s.mud.length;
-    s.crown += (scrubbed * foamLeft - s.crown) * (1 - Math.exp(-5 * dt));
+    const wet = B.state === 'dry' || (B.state === 'pause' && s.done[1] === 1);
+    for (const d of s.drops) d.k = ease(d.k, d.on && wet ? 1 : 0, 9);
   }
+  for (let i = 0; i < 3; i++) B.badge[i] += ((s ? s.done[i] : 0) - B.badge[i]) * (1 - Math.exp(-9 * dt));
 
   B.friends.forEach((fr) => {
     fr.hop += dt; fr.call += dt; fr.blinkT += dt; fr.enter += dt;
@@ -529,9 +530,10 @@ function update(dt) {
   B.bubbles = B.bubbles.filter((b) => b.age < b.life && b.y > -b.r);
   fx.update(dt);
 
-  if (NAG[B.state]) {
+  if (LINE[B.state]) {
+    B.stepT += dt;
     B.idle += dt;
-    if (B.idle > 6) { B.idle = 2; hint(); }
+    if (B.idle > 8) { B.idle = 0.8; remind(); }
   }
 
   if (B.sleeping) {
@@ -676,18 +678,16 @@ function drawWindow() {
 
 function drawTowel() {
   const { x, y, w, h } = L.towel;
-  const inUse = B.star && B.star.rub < 0.6;
+  const inUse = B.state === 'dry' || (B.star && B.star.rub < 0.6) || (B.state === 'pause' && B.star && B.star.done[2] === 1);
   ctx.strokeStyle = TUB.foot;
   ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(3, w * 0.08);
   ctx.beginPath(); ctx.moveTo(x - w * 0.62, y); ctx.lineTo(x + w * 0.62, y); ctx.stroke();
   if (inUse) return;
-  const active = B.state === 'dry';
   ctx.save();
   ctx.translate(x, y);
   const wob = B.towel.wob < 1 ? Math.sin(B.towel.wob * 22) * Math.exp(-B.towel.wob * 4) * 0.22 : 0;
-  ctx.rotate(wob + (active ? Math.sin(B.t * 4) * 0.05 : 0));
-  if (active) { const k = 1 + 0.05 * (1 + Math.sin(B.t * 4)); ctx.scale(k, k); }
+  ctx.rotate(wob);
   towelCloth(w, h);
   ctx.restore();
 }
@@ -720,6 +720,11 @@ function drawShower() {
   ctx.rotate(0.62 + wob + (active ? Math.sin(B.t * 4) * 0.08 : 0)); // the flower faces the animal
   const k = active ? 1.06 + 0.06 * Math.sin(B.t * 4) : 1;
   ctx.scale(r * k, r * k);
+  flowerHead();
+  ctx.restore();
+}
+
+function flowerHead() {
   ctx.fillStyle = '#FFD94A';
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * TAU;
@@ -731,7 +736,6 @@ function drawShower() {
   for (const [dx, dy] of [[0, 0], [-0.3, 0], [0.3, 0], [-0.15, -0.22], [0.15, -0.22], [-0.15, 0.22], [0.15, 0.22]]) {
     ctx.beginPath(); ctx.arc(dx, dy, 0.06, 0, TAU); ctx.fill();
   }
-  ctx.restore();
 }
 
 function drawWater() {
@@ -739,7 +743,7 @@ function drawWater() {
   if (!s || s.spray <= 0) return;
   const { x, y, r } = L.shower;
   const { A } = L;
-  const k = Math.min(1, (1.15 - s.spray) / 0.15) * Math.min(1, s.spray / 0.15);
+  const k = Math.min(1, (0.6 - s.spray) / 0.08) * Math.min(1, s.spray / 0.12);
   ctx.strokeStyle = WATER;
   ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(3, A * 0.02);
@@ -749,8 +753,8 @@ function drawWater() {
     const u = i / 5;
     const sx = x - r * lerp(0.6, 0.05, u);
     const sy = y + r * lerp(0.1, 0.62, u);
-    const tx = L.cx + A * lerp(-0.2, 0.3, u);
-    const ty = L.sitY - A * lerp(0.86, 0.72, u);
+    const tx = L.cx + A * (s.aim[0] + lerp(-0.09, 0.09, u));
+    const ty = L.sitY + A * (s.aim[1] + lerp(-0.05, 0.05, u));
     ctx.lineDashOffset = -B.t * A * 2.2 + i * A * 0.047;
     ctx.beginPath();
     ctx.moveTo(sx, sy);
@@ -809,9 +813,7 @@ function drawTubFront() {
   ctx.fillStyle = TUB.hi;
   ctx.beginPath(); ctx.ellipse(-w * 0.72, -h * 0.58, w * 0.055, h * 0.2, 0.16, 0, TAU); ctx.fill();
   ctx.restore();
-  // a heart, so the front isn't bare
-  ctx.fillStyle = TUB.hi;
-  Art.drawHeart(ctx, 0, -h * 0.42, A * 0.13);
+  if (!B.star) { ctx.fillStyle = TUB.hi; Art.drawHeart(ctx, 0, -h * 0.42, A * 0.13); }
   // rolled rim
   ctx.strokeStyle = TUB.rimShade;
   ctx.lineCap = 'round';
@@ -823,14 +825,105 @@ function drawTubFront() {
   ctx.restore();
 }
 
-function drawRimFoam() {
+// Sponge, shower, towel: the current step is big and its ring fills up with
+// every tap; finished steps get a tick.
+function drawBadges() {
   const s = B.star;
-  const k = s ? s.crown : 0;
-  if (k < 0.03) return;
-  const { cx, rimY, tubW, A } = L;
-  for (const [u, r] of [[-0.24, 0.05], [0.2, 0.055], [0.27, 0.045], [-0.15, 0.045]]) {
-    drawFoam(ctx, cx + u * tubW, rimY + A * 0.005, r * A, k, B.t * 2 + u * 9);
+  if (!s || B.state === 'sleep') return;
+  const { A } = L;
+  const now = STEPS.indexOf(B.state);
+  for (let i = 0; i < 3; i++) {
+    const p = badgePos(i);
+    const active = i === now;
+    const ticked = B.badge[i] > 0.985;
+    let k = active ? 1.22 : 0.92;
+    if (active) k += B.stepT < 0.7 ? Math.sin((B.stepT / 0.7) * Math.PI) * 0.4 : Math.sin(B.t * 4.5) * 0.03;
+    const r = A * 0.09 * k;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.fillStyle = active || ticked ? '#FFFDF7' : '#FFD3C8';
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+    ctx.lineWidth = r * 0.24;
+    ctx.strokeStyle = active || ticked ? '#F3E3CF' : '#F9BCAE';
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+    if (B.badge[i] > 0.01) {
+      ctx.strokeStyle = '#5DB37A';
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, B.badge[i])); ctx.stroke();
+    }
+    ctx.globalAlpha = active || ticked ? 1 : 0.55;
+    ctx.save();
+    ctx.scale(r, r);
+    drawStepIcon(i);
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    if (ticked) {
+      ctx.translate(r * 0.72, -r * 0.72);
+      ctx.fillStyle = '#5DB37A';
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.42, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = r * 0.13;
+      ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(-r * 0.18, 0.01 * r); ctx.lineTo(-r * 0.04, r * 0.15); ctx.lineTo(r * 0.2, -r * 0.14); ctx.stroke();
+    }
+    ctx.restore();
   }
+}
+
+function drawStepIcon(i) {
+  if (i === 0) { ctx.rotate(-0.15); spongeShape(1.12, 0.72); return; }
+  if (i === 1) {
+    ctx.save();
+    ctx.translate(0, -0.2);
+    ctx.scale(0.42, 0.42);
+    flowerHead();
+    ctx.restore();
+    for (const [x, y] of [[-0.3, 0.38], [0, 0.5], [0.3, 0.38]]) drawDrop(ctx, x, y, 0.15);
+    return;
+  }
+  ctx.translate(0, -0.42);
+  towelCloth(0.82, 0.88);
+}
+
+// A white glove tapping the next target.
+function drawHand() {
+  if (!LINE[B.state] || B.stepT < 0.35) return;
+  const sinceTap = B.hitAt < 0 ? 9 : B.stepT - B.hitAt;
+  const show = clamp((sinceTap - 1.1) / 0.3, 0, 1) * clamp((B.stepT - 0.35) / 0.25, 0, 1);
+  // rightmost first, so the hand rests beside the face rather than over it
+  const t = targets().sort((a, b) => b.x - a.x)[0];
+  if (show <= 0 || !t) return;
+  const cycle = (B.stepT * 1.15) % 1;
+  const press = Math.max(0, Math.sin(cycle * TAU)); // down, then up again
+  const { A } = L;
+  const ring = clamp((cycle - 0.2) / 0.7, 0, 1);
+  ctx.strokeStyle = '#FFD94A';
+  ctx.globalAlpha = show * (1 - ring);
+  ctx.lineWidth = A * 0.022;
+  ctx.beginPath(); ctx.arc(t.x, t.y, A * lerp(0.07, 0.2, ring), 0, TAU); ctx.stroke();
+  ctx.globalAlpha = show;
+  ctx.save();
+  const up = A * 0.075 * (1 - press);
+  ctx.translate(t.x + up * 0.7 + A * 0.015, t.y + up + A * 0.015);
+  ctx.rotate(-0.42);
+  ctx.scale(A * 0.27, A * 0.27);
+  const parts = [[-0.12, 0, 0.24, 0.66, 0.12], [-0.12, 0.38, 0.62, 0.48, 0.2], [0.07, 0.3, 0.2, 0.3, 0.1], [0.24, 0.34, 0.18, 0.3, 0.09]];
+  const thumb = () => { ctx.beginPath(); ctx.ellipse(-0.16, 0.58, 0.1, 0.2, -0.5, 0, TAU); };
+  ctx.strokeStyle = '#4A5666';
+  ctx.lineWidth = 0.09;
+  ctx.lineJoin = 'round';
+  for (const q of parts) { Art.roundRect(ctx, ...q); ctx.stroke(); }
+  thumb(); ctx.stroke();
+  ctx.fillStyle = '#FFFFFF';
+  for (const q of parts) { Art.roundRect(ctx, ...q); ctx.fill(); }
+  thumb(); ctx.fill();
+  ctx.fillStyle = '#FF9E8C'; // cuff
+  Art.roundRect(ctx, -0.08, 0.84, 0.54, 0.17, 0.07); ctx.stroke(); ctx.fill();
+  ctx.lineWidth = 0.035;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0.13, 0.42); ctx.lineTo(0.13, 0.56); ctx.moveTo(0.29, 0.44); ctx.lineTo(0.29, 0.56); ctx.stroke();
+  ctx.restore();
+  ctx.globalAlpha = 1;
 }
 
 function starPose() {
@@ -874,22 +967,11 @@ function drawStar() {
     tilt, acc: s.clean, inTub: s.in >= 1 && s.out < 0,
   });
   ctx.rotate(tilt * 0.6);
-  s.mud.forEach((m, i) => { if (m.k > 0.02) drawMud(ctx, i, m.k); });
-  if (s.crown > 0.02) drawFoam(ctx, 0, -0.93, 0.13, s.crown, B.t * 2);
-  s.mud.forEach((m, i) => drawFoam(ctx, MUD[i][0], MUD[i][1], 0.075, m.foam, B.t * 2 + i));
-  if (s.wet > 0 && s.rinsed) { // droplets still clinging on
-    const left = clamp(1 - s.rubbed / RUBS, 0, 1);
-    ctx.fillStyle = WATER;
-    for (const [i, [x, y]] of [[-0.24, -0.72], [0.25, -0.66], [-0.1, -0.83], [0.12, -0.86], [-0.25, -0.5], [0.23, -0.46], [0.05, -0.3]].entries()) {
-      if (i / 7 >= left) break;
-      const slide = (B.t * 0.05 + i * 0.31) % 0.09;
-      ctx.beginPath();
-      ctx.moveTo(x, y + slide - 0.035);
-      ctx.quadraticCurveTo(x + 0.03, y + slide + 0.02, x, y + slide + 0.022);
-      ctx.quadraticCurveTo(x - 0.03, y + slide + 0.02, x, y + slide - 0.035);
-      ctx.fill();
-    }
-  }
+  // whatever can be tapped breathes a little
+  const breathe = (on, i) => (on ? 1 + 0.07 * Math.sin(B.t * 4.5 + i * 0.9) : 1);
+  s.mud.forEach((m, i) => { if (m.k > 0.02) drawMud(ctx, i, m.k, breathe(B.state === 'scrub' && m.on, i)); });
+  s.mud.forEach((m, i) => drawFoam(ctx, MUD[i][0], MUD[i][1], 0.082 * breathe(B.state === 'rinse' && m.suds, i), m.foam, B.t * 2 + i));
+  s.drops.forEach((d, i) => { if (d.k > 0.02) drawDrop(ctx, DROPS[i][0], DROPS[i][1], 0.085 * d.k * breathe(B.state === 'dry', i)); });
   if (rubbing) { // towel over the head
     ctx.translate(Math.sin(s.rub * 24) * 0.05, -0.99);
     ctx.fillStyle = '#8CC7E8';
@@ -937,14 +1019,7 @@ function drawFriend(fr, i) {
   ctx.restore();
 }
 
-function drawSponge() {
-  const { A } = L;
-  const sp = B.sponge;
-  const rub = sp.rub < 0.55 ? Math.sin(sp.rub * 30) * A * 0.05 : 0;
-  ctx.save();
-  ctx.translate(sp.x + rub, sp.y);
-  ctx.rotate(-0.12 + rub * 0.004);
-  const w = A * 0.17, h = A * 0.105;
+function spongeShape(w, h) {
   ctx.fillStyle = '#F2BE3A';
   Art.roundRect(ctx, -w / 2, -h / 2 + h * 0.12, w, h, h * 0.35); ctx.fill();
   ctx.fillStyle = '#FFD94A';
@@ -953,6 +1028,17 @@ function drawSponge() {
   for (const [dx, dy, r] of [[-0.28, -0.12, 0.05], [0.02, 0.14, 0.04], [0.27, -0.1, 0.055], [-0.08, -0.2, 0.03], [-0.25, 0.2, 0.03]]) {
     ctx.beginPath(); ctx.arc(dx * w, dy * h, r * w, 0, TAU); ctx.fill();
   }
+}
+
+// The tool in hand: sponge, or the folded towel while drying.
+function drawSponge() {
+  const { A } = L;
+  const sp = B.sponge;
+  const rub = sp.rub < 0.55 ? Math.sin(sp.rub * 30) * A * 0.05 : 0;
+  ctx.save();
+  ctx.translate(sp.x + rub, sp.y);
+  ctx.rotate(-0.12 + rub * 0.004);
+  if (B.state === 'dry') { ctx.translate(0, -A * 0.09); towelCloth(A * 0.2, A * 0.17); } else spongeShape(A * 0.17, A * 0.105);
   ctx.restore();
 }
 
@@ -1017,6 +1103,7 @@ function render() {
   const s = B.star;
   if (s && s.out < 0) drawStar();
   drawTubFront();
+  drawBadges();
   if (s && s.in >= 1 && s.out < 0) {
     ctx.save();
     ctx.translate(L.cx, L.sitY);
@@ -1024,7 +1111,6 @@ function render() {
     drawPaws(ctx, s.kind, -0.19);
     ctx.restore();
   }
-  drawRimFoam();
   drawWater();
   if (B.R.dim > 0.01) { // evening light, only over the room
     ctx.fillStyle = '#232A5C';
@@ -1036,6 +1122,7 @@ function render() {
   if (s && s.out >= 0) drawStar();
   drawSponge();
   drawBubbles();
+  drawHand();
   fx.draw(ctx, 'air', L.S, '#FFFFFF');
   drawCounter();
 }
@@ -1050,7 +1137,7 @@ export const bathGame = {
   resize, update, render, start, reset, goSleep, tap, drag,
   timeUp(over) {
     B.sleepPending = true;
-    if (over > 120 && NAG[B.state]) goSleep();
+    if (over > 120 && LINE[B.state]) goSleep();
   },
   extendTime() { B.sleepPending = false; },
 };

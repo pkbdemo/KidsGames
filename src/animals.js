@@ -322,9 +322,9 @@ function flower(ctx, x, y, color) {
 
 // A flat splat; k = how dirty (1 → 0)
 const LOBES = [[0.1, 0.55, 0.52], [1.3, 0.85, 0.24], [2.2, 0.62, 0.44], [3.3, 0.9, 0.2], [4.1, 0.58, 0.48], [5.4, 0.85, 0.26]];
-export function drawMud(ctx, i, k) {
+export function drawMud(ctx, i, k, size = 1) {
   const [x, y] = MUD[i];
-  const r = 0.088 * (0.5 + 0.5 * k);
+  const r = 0.09 * (0.5 + 0.5 * k) * size;
   const a = ctx.globalAlpha;
   ctx.globalAlpha = a * Math.min(1, k * 2.2);
   ctx.fillStyle = '#A07B5A';
@@ -338,8 +338,21 @@ const PUFFS = [[0, 0, 1], [-0.85, 0.2, 0.68], [0.85, 0.15, 0.72], [-0.4, -0.65, 
 export function drawFoam(ctx, x, y, r, k, wob = 0) {
   if (k <= 0.01) return;
   const R = r * k;
-  ctx.fillStyle = '#D5EAF3';
-  for (const [dx, dy, s] of PUFFS) C(ctx, x + dx * R, y + dy * R + R * 0.14, R * s);
+  ctx.fillStyle = '#A9D8EC'; // blue all round, so suds also show on white fur
+  for (const [dx, dy, s] of PUFFS) C(ctx, x + dx * R, y + dy * R + R * 0.08, R * (s + 0.05));
   ctx.fillStyle = '#FFFFFF';
   for (const [dx, dy, s] of PUFFS) C(ctx, x + dx * R, y + dy * R + Math.sin(wob + dx * 5) * R * 0.05, R * s * 0.95);
+}
+
+// A fat drop of water; r = radius of its round part
+export function drawDrop(ctx, x, y, r) {
+  ctx.fillStyle = '#6FC3E6';
+  ctx.beginPath();
+  ctx.moveTo(x, y - r * 1.75);
+  ctx.bezierCurveTo(x + r * 0.3, y - r * 1.05, x + r, y - r * 0.6, x + r, y);
+  ctx.arc(x, y, r, 0, Math.PI);
+  ctx.bezierCurveTo(x - r, y - r * 0.6, x - r * 0.3, y - r * 1.05, x, y - r * 1.75);
+  ctx.fill();
+  ctx.fillStyle = '#DDF3FB';
+  E(ctx, x - r * 0.4, y - r * 0.1, r * 0.18, r * 0.36, 0.25);
 }

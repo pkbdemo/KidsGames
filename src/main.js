@@ -15,7 +15,7 @@ import { canvas, ctx, sound, settings, saveSettings } from './app.js';
 import { duckGame } from './duck.js';
 import { bathGame } from './bath.js';
 
-export const APP_VERSION = 'v16.0';
+export const APP_VERSION = 'v16.1';
 
 const $ = (id) => document.getElementById(id);
 
