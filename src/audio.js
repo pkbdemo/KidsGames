@@ -46,6 +46,17 @@ export const VOICE_LINES = {
   r_night: '小火車休息囉，晚安。', r_dog: '小狗上車！', r_cat: '小貓上車！',
   r_pig: '小豬上車！', r_cow: '小牛上車！', r_sheep: '小羊上車！',
   r_rabbit: '小兔上車！', r_bear: '小熊上車！',
+  // 動物肚子餓
+  h_start: '肚子咕嚕咕嚕，要吃飯囉！', h_morning: '早餐時間到囉！', h_noon: '午餐時間到囉！',
+  h_evening: '晚餐時間到囉！', h_tap: '點一點食物，送給小動物吃！', h_last: '還有一位喔！',
+  h_wipe: '吃飽飽，幫大家擦擦嘴！', h_wtap: '點一點小動物，擦擦嘴！', h_full1: '好飽，好滿足！',
+  h_full2: '謝謝你，真好吃！', h_night: '大家吃飽飽，晚安。', h_dog1: '小狗吃骨頭！',
+  h_dog2: '小狗吃香腸！', h_cat1: '小貓吃小魚！', h_cat2: '小貓吃蝦子！',
+  h_pig1: '小豬吃玉米！', h_pig2: '小豬吃地瓜！', h_cow1: '小牛吃青草！',
+  h_cow2: '小牛吃南瓜！', h_sheep1: '小羊吃青菜！', h_sheep2: '小羊吃蘋果！',
+  h_duck1: '小鴨吃豌豆！', h_duck2: '小鴨吃西瓜！', h_rabbit1: '小兔吃紅蘿蔔！',
+  h_rabbit2: '小兔吃草莓！', h_bear1: '小熊吃蜂蜜！', h_bear2: '小熊吃藍莓！',
+  menu: '想玩哪一個呢？',
 };
 const VOICE_CACHE_MAX = 12;
 
@@ -434,6 +445,23 @@ export class Sound {
       this._tone(PENTA[n] * 0.5, t + i * 0.48, { vol: 0.13, dur: 1.2, attack: 0.01 });
       this._tone(PENTA[n] * 1.5, t + i * 0.48, { vol: 0.02, dur: 0.5, attack: 0.01 });
     });
+  }
+
+  /* ---------- mealtime ---------- */
+
+  // One crunchy bite.
+  munch(i = 0) {
+    if (!this._ready) return;
+    const t = this.now;
+    for (let k = 0; k < 3; k++) this._noise(t + k * 0.035, { freq: 1500 + ((i + k) % 3) * 500, q: 1.2, vol: 0.13 - k * 0.03, dur: 0.05, attack: 0.003 });
+    this._tone(230 + (i % 3) * 25, t, { from: 330, glide: 0.05, vol: 0.09, dur: 0.1 });
+  }
+
+  // An empty tummy: glug-glug-glug.
+  rumble() {
+    if (!this._ready) return;
+    const t = this.now;
+    [150, 190, 135, 175, 120].forEach((f, i) => this._tone(f, t + i * 0.1, { from: f * 0.6, glide: 0.07, vol: 0.2, dur: 0.12, attack: 0.015 }));
   }
 
   /* ---------- the little train ---------- */

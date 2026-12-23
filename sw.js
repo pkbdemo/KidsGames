@@ -1,7 +1,7 @@
 // 鴨鴨樂園 service worker.
 // Network-first for everything (files are tiny and unhashed), cache as the
 // offline fallback. Bump CACHE_NAME on every release.
-const CACHE_NAME = 'duck-park-v19-0';
+const CACHE_NAME = 'duck-park-v20-0';
 const CORE = [
   './',
   './index.html',
@@ -16,6 +16,8 @@ const CORE = [
   './src/band.js',
   './src/train.js',
   './src/trainart.js',
+  './src/meal.js',
+  './src/foods.js',
   './src/animals.js',
   './src/draw.js',
   './src/audio.js',
@@ -109,6 +111,34 @@ const CORE = [
   './voice/r_sheep.mp3',
   './voice/r_rabbit.mp3',
   './voice/r_bear.mp3',
+  './voice/h_start.mp3',
+  './voice/h_morning.mp3',
+  './voice/h_noon.mp3',
+  './voice/h_evening.mp3',
+  './voice/h_tap.mp3',
+  './voice/h_last.mp3',
+  './voice/h_wipe.mp3',
+  './voice/h_wtap.mp3',
+  './voice/h_full1.mp3',
+  './voice/h_full2.mp3',
+  './voice/h_night.mp3',
+  './voice/h_dog1.mp3',
+  './voice/h_dog2.mp3',
+  './voice/h_cat1.mp3',
+  './voice/h_cat2.mp3',
+  './voice/h_pig1.mp3',
+  './voice/h_pig2.mp3',
+  './voice/h_cow1.mp3',
+  './voice/h_cow2.mp3',
+  './voice/h_sheep1.mp3',
+  './voice/h_sheep2.mp3',
+  './voice/h_duck1.mp3',
+  './voice/h_duck2.mp3',
+  './voice/h_rabbit1.mp3',
+  './voice/h_rabbit2.mp3',
+  './voice/h_bear1.mp3',
+  './voice/h_bear2.mp3',
+  './voice/menu.mp3',
 ];
 
 self.addEventListener('install', (event) => {

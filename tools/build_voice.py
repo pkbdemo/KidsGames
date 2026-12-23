@@ -69,11 +69,22 @@ LINES = [
     ('r_night', '小火车休息啰，晚安。'), ('r_dog', '小狗上车！'), ('r_cat', '小猫上车！'),
     ('r_pig', '小猪上车！'), ('r_cow', '小牛上车！'), ('r_sheep', '小羊上车！'),
     ('r_rabbit', '小兔上车！'), ('r_bear', '小熊上车！'),
+    # 動物肚子餓，以及選單
+    ('h_start', '肚子咕噜咕噜，要吃饭啰！'), ('h_morning', '早餐时间到啰！'), ('h_noon', '午餐时间到啰！'),
+    ('h_evening', '晚餐时间到啰！'), ('h_tap', '点一点食物，送给小动物吃！'), ('h_last', '还有一位哦！'),
+    ('h_wipe', '吃饱饱，帮大家擦擦嘴！'), ('h_wtap', '点一点小动物，擦擦嘴！'), ('h_full1', '好饱，好满足！'),
+    ('h_full2', '谢谢你，真好吃！'), ('h_night', '大家吃饱饱，晚安。'), ('h_dog1', '小狗吃骨头！'),
+    ('h_dog2', '小狗吃香肠！'), ('h_cat1', '小猫吃小鱼！'), ('h_cat2', '小猫吃虾子！'),
+    ('h_pig1', '小猪吃玉米！'), ('h_pig2', '小猪吃地瓜！'), ('h_cow1', '小牛吃青草！'),
+    ('h_cow2', '小牛吃南瓜！'), ('h_sheep1', '小羊吃青菜！'), ('h_sheep2', '小羊吃苹果！'),
+    ('h_duck1', '小鸭吃豌豆！'), ('h_duck2', '小鸭吃西瓜！'), ('h_rabbit1', '小兔吃红萝卜！'),
+    ('h_rabbit2', '小兔吃草莓！'), ('h_bear1', '小熊吃蜂蜜！'), ('h_bear2', '小熊吃蓝莓！'),
+    ('menu', '想玩哪一个呢？'),
 ]
 TARGET_RMS = 0.21
 GOOD_ENOUGH = 1.5
 # Wanted seconds per syllable. Short lines and goodnight are unhurried on purpose.
-PACE = {k: 0.31 for k in ('n1', 'n2', 'n3', 'n4', 'n5', 'night', 'b_night', 'm_night', 'r_night',
+PACE = {k: 0.31 for k in ('n1', 'n2', 'n3', 'n4', 'n5', 'night', 'b_night', 'm_night', 'r_night', 'h_night',
                           's_dog', 's_cat', 's_pig', 's_cow', 's_sheep')}
 PACE.update({k: 0.31 for k, _ in LINES if k.startswith('t_')})  # bedtime: slow
 PACE_DEFAULT = 0.24  # the reference itself talks at 0.20
